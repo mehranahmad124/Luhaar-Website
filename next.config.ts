@@ -7,7 +7,8 @@ import type { NextConfig } from "next";
  */
 const ON_VERCEL = Boolean(process.env.VERCEL);
 const DEFAULT_SUPABASE_URL = "https://sjkwoxphfommppwoaqff.supabase.co";
-const DEFAULT_SUPABASE_ANON_KEY = ""; // paste the anon / publishable key here
+const DEFAULT_SUPABASE_ANON_KEY =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNqa3dveHBoZm9tbXBwd29hcWZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxODg4MTQsImV4cCI6MjExMjc2NDgxNH0.6uvP8bJWK3e9iRXSMb97B9_EpAc1KfNVFHEZQdXvvgA";
 const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || (ON_VERCEL ? DEFAULT_SUPABASE_URL : undefined);
