@@ -1,6 +1,23 @@
 import type { NextConfig } from "next";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+/**
+ * Fallbacks used only on Vercel builds, and only when the variable is not set in the
+ * Vercel project. The Supabase project URL and anon (publishable) key are public by
+ * design: access is limited by Row Level Security. The service-role key is never here.
+ */
+const ON_VERCEL = Boolean(process.env.VERCEL);
+const DEFAULT_SUPABASE_URL = "https://sjkwoxphfommppwoaqff.supabase.co";
+const DEFAULT_SUPABASE_ANON_KEY = ""; // paste the anon / publishable key here
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || (ON_VERCEL ? DEFAULT_SUPABASE_URL : undefined);
+const publicEnvDefaults: Record<string, string> = {};
+if (supabaseUrl) publicEnvDefaults.NEXT_PUBLIC_SUPABASE_URL = supabaseUrl;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || (ON_VERCEL && DEFAULT_SUPABASE_ANON_KEY ? DEFAULT_SUPABASE_ANON_KEY : undefined);
+if (anonKey) publicEnvDefaults.NEXT_PUBLIC_SUPABASE_ANON_KEY = anonKey;
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (vercelHost ? `https://${vercelHost}` : undefined);
+if (siteUrl) publicEnvDefaults.NEXT_PUBLIC_SITE_URL = siteUrl;
+
 const supabaseHost = supabaseUrl ? new URL(supabaseUrl).hostname : undefined;
 
 /**
@@ -34,6 +51,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  env: publicEnvDefaults,
   poweredByHeader: false,
   reactStrictMode: true,
   images: {
