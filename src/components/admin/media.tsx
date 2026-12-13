@@ -186,16 +186,24 @@ export function MediaPicker({
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-3 border-b border-admin-border px-4 py-3">
           <h2 className="font-semibold">Media library</h2>
-          <form
-            className="relative ml-auto w-64"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void load(q);
-            }}
-          >
+          {/* Not a <form>: the picker is rendered inside editor forms, and nested forms are invalid HTML
+              (they break hydration, and Enter here would submit the surrounding editor). */}
+          <div role="search" className="relative ml-auto w-64">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-admin-muted" aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Search filename or alt text" aria-label="Search media" className="admin-input pl-8" />
-          </form>
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                void load(q);
+              }}
+              type="search"
+              placeholder="Search filename or alt text"
+              aria-label="Search media"
+              className="admin-input pl-8"
+            />
+          </div>
           <button type="button" className="admin-btn-ghost px-2" onClick={onClose} aria-label="Close">
             <X className="h-4 w-4" aria-hidden />
           </button>

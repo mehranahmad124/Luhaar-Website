@@ -21,7 +21,7 @@ export default async function InquiryPage({ params }: { params: Promise<{ id: st
     db.from("inquiry_attachments").select("id, filename, mime_type, size_bytes").eq("inquiry_id", id),
     db.from("inquiry_notes").select("id, body, created_at, author:author_id(full_name, email)").eq("inquiry_id", id).order("created_at"),
     db.from("inquiry_correspondence").select("id, subject, body, delivery_status, error, created_at, sender:sent_by(full_name, email)").eq("inquiry_id", id).order("created_at"),
-    db.from("profiles").select("id, full_name, email, user_roles!inner(role_key)").eq("is_active", true).in("user_roles.role_key", ["super_admin", "inquiry_manager"]),
+    db.from("profiles").select("id, full_name, email, user_roles!user_roles_user_id_fkey!inner(role_key)").eq("is_active", true).in("user_roles.role_key", ["super_admin", "inquiry_manager"]),
   ]);
 
   const canWrite = session.can("inquiries.write");

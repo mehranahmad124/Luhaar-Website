@@ -1,8 +1,28 @@
+import { redirect } from "next/navigation";
 import { AuthCard } from "@/components/admin/auth-card";
+import { isSupabaseConfigured } from "@/lib/env";
 
 export const metadata = { title: "Setup required" };
+export const dynamic = "force-dynamic";
 
 export default function SetupRequiredPage() {
+  const publicKeysSet = isSupabaseConfigured();
+  const serviceKeySet = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+
+  // Fully configured: nothing to set up, so send staff to sign in.
+  if (publicKeysSet && serviceKeySet) redirect("/admin/login");
+
+  if (publicKeysSet && !serviceKeySet) {
+    return (
+      <AuthCard title="One server setting is missing" description="The database is connected, but the server key is not set.">
+        <p className="text-sm text-admin-muted">
+          Set <code>SUPABASE_SERVICE_ROLE_KEY</code> in the hosting environment and redeploy. Until it is set, the contact form cannot save
+          inquiries, rate limiting and analytics are off, and some admin actions will fail.
+        </p>
+      </AuthCard>
+    );
+  }
+
   return (
     <AuthCard title="Connect the database to use the admin portal" description="The admin portal needs a Supabase project.">
       <ol className="list-decimal space-y-2 pl-5 text-sm text-admin-muted">

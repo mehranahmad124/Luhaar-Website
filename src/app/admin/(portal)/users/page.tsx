@@ -15,7 +15,7 @@ const ROLE_HELP: Record<RoleKey, string> = {
 
 export default async function UsersPage() {
   const session = await requirePermission("users.manage");
-  const { data } = await session.db.from("profiles").select("id, email, full_name, is_active, last_sign_in_at, created_at, user_roles(role_key)").order("created_at");
+  const { data } = await session.db.from("profiles").select("id, email, full_name, is_active, last_sign_in_at, created_at, user_roles!user_roles_user_id_fkey(role_key)").order("created_at");
   const users = (data ?? []).map((u) => ({
     id: u.id as string,
     email: u.email as string,
