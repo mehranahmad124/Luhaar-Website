@@ -1,0 +1,34 @@
+import Image from "next/image";
+import Link from "next/link";
+import { mediaUrl } from "@/lib/media";
+import type { MediaImage } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+/** Logo when uploaded in settings; otherwise a refined typographic wordmark. */
+export function Wordmark({ name, logo, className, light }: { name: string; logo: MediaImage | null; className?: string; light?: boolean }) {
+  return (
+    <Link href="/" className={cn("inline-flex items-center gap-3", className)} aria-label={`${name} — home`}>
+      {logo ? (
+        <Image
+          src={mediaUrl(logo.path)}
+          alt=""
+          width={logo.width ?? 160}
+          height={logo.height ?? 48}
+          className="h-9 w-auto"
+          unoptimized={logo.path.endsWith(".svg")}
+          priority
+        />
+      ) : (
+        <>
+          <svg aria-hidden viewBox="0 0 32 32" className={cn("h-7 w-7", light ? "text-sandstone" : "text-bronze")}>
+            <path fill="currentColor" d="M5 11h17.5c2.3 0 4.5-1.2 5.5-3.2V11c0 1.7-1.3 3-3 3h-3.2l-1.1 4h1.3v2.5H10.5V18h1.3l-1-4H5z" />
+            <rect x="9" y="23" width="14" height="2.6" rx="0.6" fill="currentColor" />
+          </svg>
+          <span className={cn("font-serif text-[1.45rem] leading-none font-semibold tracking-[0.04em] whitespace-nowrap", light ? "text-soft-white" : "text-charcoal")}>
+            {name}
+          </span>
+        </>
+      )}
+    </Link>
+  );
+}

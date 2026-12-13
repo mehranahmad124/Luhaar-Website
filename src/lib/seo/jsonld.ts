@@ -1,0 +1,60 @@
+import { absoluteUrl } from "@/lib/env";
+import { mediaUrl } from "@/lib/media";
+import type { ProductDetail, PublicSettings } from "@/lib/types";
+import { stripMarkdown, truncate } from "@/lib/utils";
+
+export function organizationJsonLd(settings: PublicSettings) {
+  const { business, social, logo } = settings;
+  const sameAs = social.map((s) => s.url).filter((u) => u.startsWith("https://"));
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: business.name,
+    url: absoluteUrl("/"),
+    ...(business.description && { description: business.description }),
+    ...(business.email && { email: business.email }),
+    ...(business.phone && { telephone: business.phone }),
+    ...(logo && !logo.isPlaceholder && { logo: absoluteUrl(mediaUrl(logo.path)) }),
+    ...(business.location && { address: { "@type": "PostalAddress", addressLocality: business.location.split(",")[0]?.trim(), addressCountry: "PK" } }),
+    ...(sameAs.length > 0 && { sameAs }),
+  };
+}
+
+export function breadcrumbJsonLd(items: { name: string; href: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: item.name,
+      item: absoluteUrl(item.href),
+    })),
+  };
+}
+
+/**
+ * Product structured data WITHOUT offers, prices, reviews or ratings — the site does not sell
+ * online and none of those facts exist. Only verified fields that are filled in are included.
+ */
+export function productJsonLd(product: ProductDetail, brandName: string) {
+  const material = product.specs.find((s) => s.key === "material")?.value;
+  const weight = product.specs.find((s) => s.key === "weight")?.value;
+  const color = product.specs.find((s) => s.key === "colour")?.value;
+  const images = product.images.filter((i) => !i.isPlaceholder).map((i) => absoluteUrl(mediaUrl(i.path)));
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    sku: product.sku,
+    mpn: product.sku,
+    url: absoluteUrl(`/products/${product.slug}`),
+    description: truncate(stripMarkdown(product.shortDescription || product.description), 500),
+    brand: { "@type": "Brand", name: brandName },
+    ...(product.category && { category: product.category.name }),
+    ...(images.length > 0 && { image: images }),
+    ...(material && { material }),
+    ...(color && { color }),
+    ...(weight && { weight }),
+  };
+}

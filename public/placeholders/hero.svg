@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2520 1080" width="2520" height="1080">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="75%">
+      <stop offset="0" stop-color="#5c5a52"/><stop offset="1" stop-color="#2a2b27"/>
+    </radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="28"/></filter>
+  </defs>
+  <rect width="2520" height="1080" fill="url(#bg)"/>
+  
+    <path d="M1500 640 L2240 640 L2200 700 L1970 700 L1970 800 L2070 840 L1670 840 L1770 800 L1770 700 L1540 700 Z" fill="#1d1e1b"/>
+    <path d="M2240 640 C2360 640 2410 590 2430 540 L2430 640 C2400 680 2340 700 2240 700 Z" fill="#1d1e1b"/>
+    <ellipse cx="1870" cy="610" rx="300" ry="26" fill="#c9783a" opacity="0.35" filter="url(#soft)"/>
+  
+  <g font-family="Georgia, serif" text-anchor="middle" fill="#b9ad97">
+    <text x="1260" y="1015" font-size="35" letter-spacing="6">PLACEHOLDER IMAGE</text>
+  </g>
+</svg>

@@ -1,0 +1,269 @@
+@import "tailwindcss";
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Forged Lore design tokens
+   Brand colours can be overridden at runtime from Admin → Settings → Branding
+   (injected as CSS variables on :root by the public layout).
+   ─────────────────────────────────────────────────────────────────────────── */
+@theme {
+  /* Brand palette */
+  --color-parchment: #f5f1e8;
+  --color-sandstone: #ddd3c1;
+  --color-bronze: #94734d;          /* decorative accents, borders, icons */
+  --color-bronze-strong: #7a5c3b;   /* text & buttons on light backgrounds (≥ 4.5:1) */
+  --color-iron: #353733;
+  --color-charcoal: #20221f;
+  --color-soft-white: #fcfaf6;
+  --color-stone: #5b5a52;           /* secondary text (≥ 6:1 on parchment) */
+  --color-line: #d9cfbd;            /* hairline borders */
+
+  /* Admin palette (neutral, functional) */
+  --color-admin-bg: var(--admin-bg);
+  --color-admin-panel: var(--admin-panel);
+  --color-admin-border: var(--admin-border);
+  --color-admin-text: var(--admin-text);
+  --color-admin-muted: var(--admin-muted);
+  --color-admin-accent: var(--admin-accent);
+  --color-admin-accent-fg: var(--admin-accent-fg);
+  --color-admin-hover: var(--admin-hover);
+
+  /* Typography */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-heading), "Cormorant Garamond", Georgia, "Times New Roman", serif;
+
+  --text-display: clamp(2.25rem, 1.6rem + 2.8vw, 4rem);
+  --text-display--line-height: 1.05;
+  --text-title: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-title--line-height: 1.15;
+
+  /* Spacing rhythm */
+  --spacing-section: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
+  --spacing-gutter: clamp(1.25rem, 0.75rem + 2vw, 2.5rem);
+
+  /* Shape & depth — deliberately restrained */
+  --radius-card: 2px;
+  --radius-control: 3px;
+  --shadow-lift: 0 1px 2px rgb(32 34 31 / 0.06), 0 8px 24px -12px rgb(32 34 31 / 0.18);
+
+  --ease-forge: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root {
+  --font-heading: var(--font-cormorant);
+  --admin-bg: #f6f7f9;
+  --admin-panel: #ffffff;
+  --admin-border: #e3e5ea;
+  --admin-text: #16181d;
+  --admin-muted: #5d6470;
+  --admin-accent: #1f2937;
+  --admin-accent-fg: #ffffff;
+  --admin-hover: #f0f1f4;
+  --chart-1: #257de0;
+}
+
+.dark {
+  --admin-bg: #0f1115;
+  --admin-panel: #171a20;
+  --admin-border: #2a2f38;
+  --admin-text: #e8eaee;
+  --admin-muted: #9aa2ae;
+  --admin-accent: #e8eaee;
+  --admin-accent-fg: #0f1115;
+  --admin-hover: #1f232b;
+  --chart-1: #338ced;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-bronze-strong);
+    outline-offset: 2px;
+  }
+  .admin-root :focus-visible {
+    outline-color: #2563eb;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Public site */
+  .site-container {
+    @apply mx-auto w-full max-w-[84rem] px-[var(--spacing-gutter)];
+  }
+  .eyebrow {
+    @apply font-sans text-[0.72rem] font-semibold tracking-[0.22em] text-bronze-strong uppercase;
+  }
+  .heading-display {
+    @apply font-serif text-display font-medium tracking-[-0.01em] text-charcoal;
+  }
+  .heading-title {
+    @apply font-serif text-title font-medium tracking-[-0.005em] text-charcoal;
+  }
+  .btn-primary {
+    @apply btn bg-iron text-soft-white hover:bg-charcoal;
+  }
+  .btn-bronze {
+    @apply btn bg-bronze-strong text-soft-white hover:bg-[#654b30];
+  }
+  .btn-outline {
+    @apply btn border border-iron/70 text-charcoal hover:bg-iron hover:text-soft-white;
+  }
+  .btn-ghost-light {
+    @apply btn border border-soft-white/70 text-soft-white hover:bg-soft-white hover:text-charcoal;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-charcoal;
+  }
+  .field-input {
+    @apply block min-h-11 w-full rounded-[var(--radius-control)] border border-[#b9ad98] bg-soft-white px-3.5 py-2.5 text-[0.95rem] text-charcoal placeholder:text-stone/70 transition-colors focus:border-bronze-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-bronze-strong aria-[invalid=true]:border-red-700;
+  }
+  .hairline {
+    @apply border-line;
+  }
+
+  /* Rendered rich text */
+  .prose-forged {
+    @apply max-w-[68ch] text-[1.03rem] leading-[1.75] text-iron;
+  }
+  .prose-forged > * + * {
+    @apply mt-5;
+  }
+  .prose-forged h2 {
+    @apply mt-10 font-serif text-[1.75rem] leading-tight font-medium text-charcoal;
+  }
+  .prose-forged h3 {
+    @apply mt-8 font-serif text-[1.35rem] font-medium text-charcoal;
+  }
+  .prose-forged a {
+    @apply link-underline text-charcoal;
+  }
+  .prose-forged ul {
+    @apply list-disc pl-5;
+  }
+  .prose-forged ol {
+    @apply list-decimal pl-5;
+  }
+  .prose-forged li + li {
+    @apply mt-1.5;
+  }
+  .prose-forged blockquote {
+    @apply border-l-2 border-bronze pl-5 font-serif text-xl text-charcoal italic;
+  }
+  .prose-forged hr {
+    @apply border-line;
+  }
+  .prose-forged table {
+    @apply w-full border-collapse text-sm;
+  }
+  .prose-forged th,
+  .prose-forged td {
+    @apply border-b border-line py-2 pr-4 text-left;
+  }
+
+  /* Admin */
+  .admin-card {
+    @apply rounded-lg border border-admin-border bg-admin-panel;
+  }
+  .admin-input {
+    @apply block h-9 w-full rounded-md border border-admin-border bg-admin-panel px-3 text-sm text-admin-text placeholder:text-admin-muted focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 aria-[invalid=true]:border-red-500;
+  }
+  .admin-textarea {
+    @apply block w-full rounded-md border border-admin-border bg-admin-panel px-3 py-2 text-sm text-admin-text placeholder:text-admin-muted focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20;
+  }
+  .admin-label {
+    @apply mb-1 block text-[0.8rem] font-medium text-admin-text;
+  }
+  .admin-help {
+    @apply mt-1 text-xs text-admin-muted;
+  }
+  .admin-btn-primary {
+    @apply admin-btn bg-admin-accent text-admin-accent-fg hover:opacity-90;
+  }
+  .admin-btn-secondary {
+    @apply admin-btn border border-admin-border bg-admin-panel text-admin-text hover:bg-admin-hover;
+  }
+  .admin-btn-danger {
+    @apply admin-btn bg-red-600 text-white hover:bg-red-700;
+  }
+  .admin-btn-ghost {
+    @apply admin-btn text-admin-text hover:bg-admin-hover;
+  }
+  .admin-table {
+    @apply w-full text-left text-sm;
+  }
+  .admin-table th {
+    @apply border-b border-admin-border px-3 py-2.5 text-xs font-medium tracking-wide text-admin-muted uppercase;
+  }
+  .admin-table td {
+    @apply border-b border-admin-border px-3 py-2.5 align-middle;
+  }
+  .admin-table tbody tr:hover {
+    @apply bg-admin-hover;
+  }
+  .admin-prose {
+    @apply text-sm leading-relaxed text-admin-text;
+  }
+  .admin-prose > * + * {
+    @apply mt-3;
+  }
+  .admin-prose h2 {
+    @apply mt-5 text-lg font-semibold;
+  }
+  .admin-prose h3 {
+    @apply mt-4 text-base font-semibold;
+  }
+  .admin-prose ul {
+    @apply list-disc pl-5;
+  }
+  .admin-prose ol {
+    @apply list-decimal pl-5;
+  }
+  .admin-prose a {
+    @apply text-blue-600 underline dark:text-blue-400;
+  }
+  .admin-prose blockquote {
+    @apply border-l-2 border-admin-border pl-3 text-admin-muted italic;
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] px-6 text-sm font-medium tracking-wide transition-colors duration-200 ease-[var(--ease-forge)] disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility link-underline {
+  @apply underline decoration-bronze/60 decoration-1 underline-offset-[5px] transition-colors hover:decoration-bronze-strong;
+}
+
+@utility admin-btn {
+  @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-3.5 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50;
+}
+
+@utility animate-fade-in {
+  animation: fade-in 0.5s var(--ease-forge) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

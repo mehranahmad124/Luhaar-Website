@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="75%">
+      <stop offset="0" stop-color="#e7dfcf"/><stop offset="1" stop-color="#cfc3ad"/>
+    </radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="13"/></filter>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  
+    <path d="M120 300 Q 180 750 120 1200" stroke="#3a3c37" stroke-opacity="0.25" stroke-width="54" fill="none"/><path d="M240 300 Q 300 750 240 1200" stroke="#3a3c37" stroke-opacity="0.45" stroke-width="54" fill="none"/><path d="M360 300 Q 420 750 360 1200" stroke="#3a3c37" stroke-opacity="0.65" stroke-width="54" fill="none"/><path d="M480 300 Q 540 750 480 1200" stroke="#3a3c37" stroke-opacity="0.25" stroke-width="54" fill="none"/><path d="M600 300 Q 660 750 600 1200" stroke="#3a3c37" stroke-opacity="0.45" stroke-width="54" fill="none"/><path d="M720 300 Q 780 750 720 1200" stroke="#3a3c37" stroke-opacity="0.65" stroke-width="54" fill="none"/><path d="M840 300 Q 900 750 840 1200" stroke="#3a3c37" stroke-opacity="0.25" stroke-width="54" fill="none"/><path d="M960 300 Q 1020 750 960 1200" stroke="#3a3c37" stroke-opacity="0.45" stroke-width="54" fill="none"/><path d="M1080 300 Q 1140 750 1080 1200" stroke="#3a3c37" stroke-opacity="0.65" stroke-width="54" fill="none"/>
+  
+  <g font-family="Georgia, serif" text-anchor="middle" fill="#6b6457">
+    <text x="600" y="1410" font-size="38" letter-spacing="6">PLACEHOLDER IMAGE</text>
+  </g>
+</svg>

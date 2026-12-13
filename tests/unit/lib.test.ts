@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import { catalogHref, parseCatalogQuery } from "@/lib/catalog";
+import { csvCell, toCsv } from "@/lib/admin/csv";
+import { renderMarkdown, sanitizePlainText } from "@/lib/markdown";
+import { isSafeLink, normalisePath, pagePath, safeRedirectPath } from "@/lib/urls";
+import { clampInt, normaliseWhatsApp, slugify, SLUG_PATTERN } from "@/lib/utils";
+import { inquirySchema, matchesMagicBytes, safeFilename, validateAttachment } from "@/lib/validation/inquiry";
+import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@/lib/validation/admin";
+
+describe("slugify", () => {
+  it("creates URL-safe slugs", () => {
+    expect(slugify("Hand-Forged Iron Bracelet")).toBe("hand-forged-iron-bracelet");
+    expect(slugify("  Ring — Size 9 / Twisted  ")).toMatch(SLUG_PATTERN);
+    expect(slugify("Crème Brûlée Knife")).toBe("creme-brulee-knife");
+  });
+});
+
+describe("link safety", () => {
+  it.each(["/about", "/collections/rings?x=1", "https://instagram.com/forgedlore", "mailto:someone@example.com", "tel:+92 300 1234567"])("accepts %s", (u) => {
+    expect(isSafeLink(u)).toBe(true);
+  });
+  it.each(["javascript:alert(1)", " JavaScript:alert(1)", "data:text/html,hi", "//evil.example", "http://insecure.example", "", "/path with space"])("rejects %s", (u) => {
+    expect(isSafeLink(u)).toBe(false);
+  });
+  it("only allows same-site redirects after login", () => {
+    expect(safeRedirectPath("/admin/products")).toBe("/admin/products");
+    expect(safeRedirectPath("//evil.example")).toBe("/admin");
+    expect(safeRedirectPath("/\\evil.example")).toBe("/admin");
+    expect(safeRedirectPath("https://evil.example")).toBe("/admin");
+    expect(safeRedirectPath("/a\r\nSet-Cookie: x")).toBe("/admin");
+  });
+  it("normalises paths for redirect matching", () => {
+    expect(normalisePath("/Old-Page/?utm=1#x")).toBe("/old-page");
+    expect(normalisePath("old")).toBe("/old");
+    expect(normalisePath("/")).toBe("/");
+  });
+  it("maps system pages to their fixed routes", () => {
+    expect(pagePath({ slug: "about-us", system_key: "about" })).toBe("/about");
+    expect(pagePath({ slug: "guides/ring-sizes", system_key: null })).toBe("/guides/ring-sizes");
+  });
+});
+
+describe("catalogue query parsing", () => {
+  it("sanitises parameters and filters", () => {
+    const q = parseCatalogQuery({ q: " ring ", page: "999999", sort: "drop table", f_material: "iron", "f_BAD-key": "x", other: "y" }, "featured");
+    expect(q).toEqual({ query: "ring", sort: "relevance", page: 500, filters: { material: "iron" } });
+  });
+  it("round-trips to a canonical URL", () => {
+    const q = parseCatalogQuery({ sort: "newest", f_ring_size: "9" }, "featured");
+    expect(catalogHref("/collections/rings", q)).toBe("/collections/rings?sort=newest&f_ring_size=9");
+    expect(catalogHref("/collections", q, { page: 2, filters: {} })).toBe("/collections?sort=newest&page=2");
+  });
+  it("clamps integers", () => {
+    expect(clampInt("abc", 1, 10, 3)).toBe(3);
+    expect(clampInt("-5", 1, 10, 3)).toBe(1);
+  });
+});
+
+describe("markdown sanitising", () => {
+  it("removes scripts, event handlers and dangerous links", () => {
+    const html = renderMarkdown('# Title\n\n<script>alert(1)</script>\n\nText <img src=x onerror="alert(1)"> and <a href="javascript:alert(1)">a</a>\n\n[x](javascript:alert(1)) **bold**');
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/<[^>]+\son\w+=/i); // no event-handler attributes on any element
+    expect(html).not.toMatch(/<a[^>]*href="javascript:/i); // escaped text is fine; a real link is not
+    expect(html).toContain("<a>x</a>");
+    expect(html).toContain("<strong>bold</strong>");
+    expect(html).not.toContain("<h1"); // h1 is reserved for the page title
+  });
+  it("marks external links safely", () => {
+    const html = renderMarkdown("[Instagram](https://instagram.com/x)");
+    expect(html).toContain('rel="noopener noreferrer"');
+  });
+  it("strips markup from plain text", () => {
+    expect(sanitizePlainText("<b>Hello</b>")).not.toContain("<b>");
+  });
+});
+
+describe("inquiry validation", () => {
+  const valid = { fullName: "Test Person", email: "TEST@Example.com", country: "Germany", inquiryType: "wholesale", message: "We would like a quote for 200 bracelets.", privacyConsent: true };
+  it("accepts a complete inquiry and normalises email", () => {
+    const r = inquirySchema.safeParse(valid);
+    expect(r.success).toBe(true);
+    expect(r.success && r.data.email).toBe("test@example.com");
+  });
+  it("requires consent, a message and a valid type", () => {
+    expect(inquirySchema.safeParse({ ...valid, privacyConsent: false }).success).toBe(false);
+    expect(inquirySchema.safeParse({ ...valid, message: "hi" }).success).toBe(false);
+    expect(inquirySchema.safeParse({ ...valid, inquiryType: "order" }).success).toBe(false);
+  });
+  it("rejects a filled honeypot", () => {
+    expect(inquirySchema.safeParse({ ...valid, website: "http://spam" }).success).toBe(false);
+  });
+  it("checks attachment magic bytes, type and size", () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+    expect(matchesMagicBytes("image/png", png)).toBe(true);
+    expect(matchesMagicBytes("image/png", pdf)).toBe(false);
+    expect(validateAttachment({ type: "application/pdf", size: 1000, name: "a.pdf" }, pdf)).toBeNull();
+    expect(validateAttachment({ type: "image/png", size: 1000, name: "fake.png" }, pdf)).toMatch(/valid file/);
+    expect(validateAttachment({ type: "application/x-msdownload", size: 1000, name: "a.exe" }, pdf)).toMatch(/JPG, PNG/);
+    expect(validateAttachment({ type: "application/pdf", size: 5 * 1024 * 1024, name: "a.pdf" }, pdf)).toMatch(/4 MB/);
+  });
+  it("produces safe storage filenames", () => {
+    expect(safeFilename("../../etc/passwd")).toBe("passwd");
+    expect(safeFilename("my photo (1).jpg")).toBe("my_photo_1_.jpg");
+  });
+});
+
+describe("admin validation", () => {
+  const product = { name: "Iron Ring", sku: "FL-RG-001", slug: "iron-ring" };
+  it("validates product references and slugs", () => {
+    expect(productSchema.safeParse(product).success).toBe(true);
+    expect(productSchema.safeParse({ ...product, sku: "bad sku!" }).success).toBe(false);
+    expect(productSchema.safeParse({ ...product, slug: "Bad Slug" }).success).toBe(false);
+    expect(productSchema.safeParse({ ...product, canonical_url: "javascript:x" }).success).toBe(false);
+  });
+  it("rejects negative or non-numeric measurements", () => {
+    const def = "7f0c6f5e-8a51-4a5e-9a49-3a5d8d0e7c11";
+    expect(productSchema.safeParse({ ...product, specs: [{ definition_id: def, value_number: "-3", unit: "cm" }] }).success).toBe(false);
+    expect(productSchema.safeParse({ ...product, specs: [{ definition_id: def, value_number: "12.5", unit: "cm" }] }).success).toBe(true);
+  });
+  it("blocks reserved page addresses", () => {
+    expect(isReservedPageSlug("admin")).toBe(true);
+    expect(isReservedPageSlug("products/x")).toBe(true);
+    expect(isReservedPageSlug("shipping-information")).toBe(false);
+    expect(pageSchema.safeParse({ title: "Guide", slug: "guides/ring-sizes" }).success).toBe(true);
+  });
+  it("blocks redirects of admin/api paths and unsafe destinations", () => {
+    expect(redirectSchema.safeParse({ source_path: "/admin", destination_path: "/", status_code: 301 }).success).toBe(false);
+    expect(redirectSchema.safeParse({ source_path: "/old", destination_path: "//evil.example", status_code: 301 }).success).toBe(false);
+    expect(redirectSchema.safeParse({ source_path: "/old", destination_path: "/new", status_code: 301 }).success).toBe(true);
+  });
+});
+
+describe("CSV export", () => {
+  it("neutralises spreadsheet formulas and escapes quotes", () => {
+    expect(csvCell("=HYPERLINK(\"x\")")).toBe("\"'=HYPERLINK(\"\"x\"\")\"");
+    expect(csvCell("+123")).toBe("'+123");
+    expect(csvCell("a,b")).toBe('"a,b"');
+    expect(toCsv(["a"], [["x"]])).toBe("﻿a\r\nx\r\n");
+  });
+});
+
+describe("WhatsApp numbers", () => {
+  it("normalises to digits", () => {
+    expect(normaliseWhatsApp("+92 (300) 123-4567")).toBe("923001234567");
+    expect(normaliseWhatsApp("")).toBeNull();
+  });
+});

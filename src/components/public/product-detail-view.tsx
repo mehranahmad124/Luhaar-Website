@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { MessageCircle } from "lucide-react";
+import { absoluteUrl } from "@/lib/env";
+import type { ProductCard, ProductDetail, PublicSettings } from "@/lib/types";
+import { normaliseWhatsApp } from "@/lib/utils";
+import { Breadcrumbs } from "@/components/public/breadcrumbs";
+import { InquiryForm } from "@/components/public/inquiry-form";
+import { ProductGallery } from "@/components/public/product-gallery";
+import { ProductGrid } from "@/components/public/product-card";
+import { Prose } from "@/components/public/prose";
+
+/** Product detail layout shared by the public page and the staff preview. */
+export function ProductDetailView({ product, settings, related }: { product: ProductDetail; settings: PublicSettings; related: ProductCard[] }) {
+  const whatsapp = settings.preferences.whatsapp_inquiries ? normaliseWhatsApp(settings.business.whatsapp) : null;
+  const whatsappText = encodeURIComponent(`Hello Forged Lore, I would like to ask about ${product.name} (Ref. ${product.sku}): ${absoluteUrl(`/products/${product.slug}`)}`);
+
+  const details: { title: string; body: string }[] = [
+    { title: "Craftsmanship", body: product.craftsmanshipNotes },
+    { title: "Care instructions", body: product.careInstructions },
+    { title: "Customisation", body: product.customizationAvailable ? product.customizationNotes || "This piece can be adapted on request. Describe the changes you would like in your inquiry." : "" },
+  ].filter((d) => d.body.trim());
+
+  return (
+    <>
+      <div className="site-container pt-6 pb-[var(--spacing-section)] md:pt-8">
+        <Breadcrumbs
+          items={[
+            { name: "Collections", href: "/collections" },
+            ...product.categoryTrail.map((c) => ({ name: c.name, href: `/collections/${c.slug}` })),
+            { name: product.name, href: `/products/${product.slug}` },
+          ]}
+        />
+
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
+          <ProductGallery images={product.images} productName={product.name} />
+
+          <div>
+            {product.category && (
+              <Link href={`/collections/${product.category.slug}`} className="eyebrow hover:underline">
+                {product.category.name}
+              </Link>
+            )}
+            <h1 className="mt-3 font-serif text-[clamp(2rem,1.5rem+2vw,3rem)] leading-[1.1] font-medium text-charcoal">{product.name}</h1>
+            <p className="mt-3 text-sm tracking-wide text-stone">
+              Reference <span className="font-medium text-charcoal">{product.sku}</span>
+            </p>
+            {product.shortDescription && <p className="mt-6 text-[1.08rem] leading-[1.75] text-iron">{product.shortDescription}</p>}
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#inquire" className="btn-primary">
+                Inquire About This Product
+              </a>
+              {whatsapp && (
+                <a href={`https://wa.me/${whatsapp}?text=${whatsappText}`} target="_blank" rel="noopener noreferrer" className="btn-outline">
+                  <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp
+                </a>
+              )}
+            </div>
+
+            {product.specs.length > 0 && (
+              <section aria-labelledby="specs-heading" className="mt-10">
+                <h2 id="specs-heading" className="text-[0.72rem] font-semibold tracking-[0.2em] text-charcoal uppercase">
+                  Specifications
+                </h2>
+                <dl className="mt-4 divide-y divide-line border-y border-line">
+                  {product.specs.map((s) => (
+                    <div key={s.key} className="grid grid-cols-[minmax(0,10rem)_1fr] gap-4 py-3 text-sm">
+                      <dt className="text-stone">{s.label}</dt>
+                      <dd className="text-charcoal">{s.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
+            {product.description && (
+              <section aria-labelledby="desc-heading" className="mt-10">
+                <h2 id="desc-heading" className="text-[0.72rem] font-semibold tracking-[0.2em] text-charcoal uppercase">
+                  About this piece
+                </h2>
+                <Prose markdown={product.description} className="mt-4" />
+              </section>
+            )}
+
+            {details.map((d) => (
+              <details key={d.title} className="group mt-4 border-b border-line first-of-type:mt-10 first-of-type:border-t">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-medium text-charcoal">
+                  {d.title}
+                  <span aria-hidden className="text-lg text-bronze transition-transform group-open:rotate-45">
+                    +
+                  </span>
+                </summary>
+                <Prose markdown={d.body} className="pb-5 text-[0.95rem]" />
+              </details>
+            ))}
+
+            <p className="mt-8 text-xs leading-relaxed text-stone">
+              Each piece is forged by hand; small variations in size, texture and tone are part of its character.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <section id="inquire" aria-labelledby="inquire-heading" className="scroll-mt-24 border-y border-line bg-soft-white">
+        <div className="site-container grid gap-10 py-[var(--spacing-section)] lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+          <div>
+            <p className="eyebrow mb-3">Inquiry</p>
+            <h2 id="inquire-heading" className="heading-title">
+              Ask about {product.name}
+            </h2>
+            <p className="mt-4 leading-relaxed text-stone">
+              Tell us what you need — a single piece, a wholesale quantity or a variation. We reply to every inquiry by email.
+            </p>
+          </div>
+          <InquiryForm defaultType="product" productName={product.name} productReference={product.sku} />
+        </div>
+      </section>
+
+      {related.length > 0 && (
+        <section aria-labelledby="related-heading" className="site-container py-[var(--spacing-section)]">
+          <h2 id="related-heading" className="heading-title mb-10">
+            Related pieces
+          </h2>
+          <ProductGrid products={related} />
+        </section>
+      )}
+    </>
+  );
+}

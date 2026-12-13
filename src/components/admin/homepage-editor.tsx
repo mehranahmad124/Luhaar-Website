@@ -1,0 +1,336 @@
+"use client";
+
+import { useId, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronDown, Eye, Loader2, Monitor, Plus, Smartphone, X } from "lucide-react";
+import { publishHomepage, saveHomepageDraft } from "@/lib/admin/actions/content";
+import type { CategoryOption } from "@/lib/admin/queries";
+import { HOMEPAGE_SECTION_LABELS, type CtaLink, type HomepageSection } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { Badge, Card, Field } from "@/components/admin/ui";
+import { SortableList, useUnsavedChanges } from "@/components/admin/client-ui";
+import { ImageField } from "@/components/admin/media";
+import { toast } from "@/components/admin/toast";
+
+type Img = { id: string; path: string; alt_text: string };
+type MediaMap = Record<string, Img>;
+
+export function HomepageEditor({
+  sections: initial, media: initialMedia, categories, products, canWrite,
+}: { sections: HomepageSection[]; media: MediaMap; categories: CategoryOption[]; products: { id: string; label: string }[]; canWrite: boolean }) {
+  const [sections, setSections] = useState(initial);
+  const [media, setMedia] = useState(initialMedia);
+  const [open, setOpen] = useState<string | null>(initial[0]?.id ?? null);
+  const [dirty, setDirty] = useState(false);
+  const [note, setNote] = useState("");
+  const [preview, setPreview] = useState<"desktop" | "mobile" | null>(null);
+  const [previewKey, setPreviewKey] = useState(0);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  useUnsavedChanges(dirty && !pending);
+
+  const update = (id: string, content: object) => {
+    setSections((list) => list.map((s) => (s.id === id ? ({ ...s, content: { ...s.content, ...content } } as HomepageSection) : s)));
+    setDirty(true);
+  };
+  const imageProps = (sectionId: string, key: string, value: string | null) => ({
+    value: value ? (media[value] ?? null) : null,
+    onChange: (a: Img | null) => {
+      if (a) setMedia((m) => ({ ...m, [a.id]: { id: a.id, path: a.path, alt_text: a.alt_text } }));
+      update(sectionId, { [key]: a?.id ?? null });
+    },
+    folder: "homepage",
+  });
+  const payload = () => sections.map((s) => ({ id: s.id, type: s.type, is_enabled: s.is_enabled, content: s.content }));
+
+  const run = (publish: boolean) =>
+    start(async () => {
+      const r = publish ? await publishHomepage(payload(), note) : await saveHomepageDraft(payload());
+      toast.result(r);
+      if (r.ok) {
+        setDirty(false);
+        setNote("");
+        setPreviewKey((k) => k + 1);
+        router.refresh();
+      }
+    });
+
+  return (
+    <div className="space-y-6">
+      <fieldset disabled={!canWrite}>
+        <SortableList
+          label="Homepage sections"
+          items={sections}
+          getKey={(s) => s.id}
+          onChange={(next) => {
+            setSections(next);
+            setDirty(true);
+          }}
+          render={(s) => (
+            <div>
+              <div className="flex items-center gap-3">
+                <button type="button" className="flex flex-1 items-center gap-2 text-left font-medium" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
+                  <ChevronDown className={cn("h-4 w-4 transition-transform", open === s.id && "rotate-180")} aria-hidden />
+                  {HOMEPAGE_SECTION_LABELS[s.type]}
+                </button>
+                {!s.is_enabled && <Badge>hidden</Badge>}
+                <label className="flex items-center gap-1.5 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={s.is_enabled}
+                    onChange={(e) => {
+                      setSections((list) => list.map((x) => (x.id === s.id ? { ...x, is_enabled: e.target.checked } : x)));
+                      setDirty(true);
+                    }}
+                  />
+                  Show
+                </label>
+              </div>
+              {open === s.id && <div className="mt-4 border-t border-admin-border pt-4">{renderForm(s)}</div>}
+            </div>
+          )}
+        />
+      </fieldset>
+
+      <Card>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-56 flex-1">
+            <label htmlFor="hp-note" className="admin-label">
+              Note for this version (optional)
+            </label>
+            <input id="hp-note" className="admin-input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="e.g. New winter hero image" disabled={!canWrite} />
+          </div>
+          {canWrite && (
+            <>
+              <button type="button" className="admin-btn-secondary" disabled={pending} onClick={() => run(false)}>
+                Save draft
+              </button>
+              <button type="button" className="admin-btn-primary" disabled={pending} onClick={() => run(true)}>
+                {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Publish homepage
+              </button>
+            </>
+          )}
+          <button type="button" className="admin-btn-ghost" onClick={() => setPreview("desktop")}>
+            <Eye className="h-4 w-4" aria-hidden /> Preview draft
+          </button>
+        </div>
+        {dirty && <p className="mt-2 text-xs text-amber-600">Unsaved changes. Save the draft to include them in the preview.</p>}
+      </Card>
+
+      {preview && (
+        <Card
+          title="Draft preview"
+          actions={
+            <div className="flex gap-1">
+              <button type="button" className={cn("admin-btn-ghost h-8 px-2", preview === "desktop" && "bg-admin-hover")} onClick={() => setPreview("desktop")} aria-label="Desktop width" aria-pressed={preview === "desktop"}>
+                <Monitor className="h-4 w-4" aria-hidden />
+              </button>
+              <button type="button" className={cn("admin-btn-ghost h-8 px-2", preview === "mobile" && "bg-admin-hover")} onClick={() => setPreview("mobile")} aria-label="Mobile width" aria-pressed={preview === "mobile"}>
+                <Smartphone className="h-4 w-4" aria-hidden />
+              </button>
+              <button type="button" className="admin-btn-ghost h-8 px-2" onClick={() => setPreview(null)} aria-label="Close preview">
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+          }
+        >
+          <div className="overflow-x-auto bg-admin-hover p-3">
+            <iframe key={previewKey} title="Homepage draft preview" src="/preview/homepage" className={cn("mx-auto h-[80vh] rounded border border-admin-border bg-white", preview === "mobile" ? "w-[390px]" : "w-full min-w-[1024px]")} />
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+
+  function renderForm(s: HomepageSection) {
+    switch (s.type) {
+      case "hero":
+        return (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-4">
+              <Text label="Heading" max={90} value={s.content.heading} onChange={(v) => update(s.id, { heading: v })} />
+              <Text label="Description" max={260} rows={3} value={s.content.description} onChange={(v) => update(s.id, { description: v })} />
+              <Cta label="Primary button" value={s.content.primary_cta} onChange={(v) => update(s.id, { primary_cta: v })} />
+              <Cta label="Secondary button" value={s.content.secondary_cta} onChange={(v) => update(s.id, { secondary_cta: v })} />
+            </div>
+            <div className="space-y-4">
+              <ImageField label="Desktop image (landscape, at least 2000px wide)" aspect="aspect-video" {...imageProps(s.id, "desktop_media_id", s.content.desktop_media_id)} />
+              <ImageField label="Mobile image (portrait, optional)" aspect="aspect-[3/4]" {...imageProps(s.id, "mobile_media_id", s.content.mobile_media_id)} />
+            </div>
+          </div>
+        );
+      case "collections":
+        return (
+          <div className="space-y-4">
+            <Text label="Heading" max={90} value={s.content.heading} onChange={(v) => update(s.id, { heading: v })} />
+            <Text label="Introduction" max={300} rows={2} value={s.content.intro} onChange={(v) => update(s.id, { intro: v })} />
+            <ItemPicker
+              label="Categories to show (empty = featured categories)"
+              options={categories.map((c) => ({ id: c.id, label: `${"— ".repeat(c.depth)}${c.name}` }))}
+              value={s.content.category_ids}
+              onChange={(ids) => update(s.id, { category_ids: ids })}
+            />
+          </div>
+        );
+      case "introduction":
+        return (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-4">
+              <Text label="Small heading" max={40} value={s.content.eyebrow} onChange={(v) => update(s.id, { eyebrow: v })} />
+              <Text label="Heading" max={120} value={s.content.heading} onChange={(v) => update(s.id, { heading: v })} />
+              <Text label="Text" max={1200} rows={6} value={s.content.body} onChange={(v) => update(s.id, { body: v })} />
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Text label="Link text" max={40} value={s.content.link_label} onChange={(v) => update(s.id, { link_label: v })} />
+                <Text label="Link address" max={200} value={s.content.link_href} onChange={(v) => update(s.id, { link_href: v })} />
+              </div>
+            </div>
+            <ImageField label="Image" {...imageProps(s.id, "media_id", s.content.media_id)} />
+          </div>
+        );
+      case "featured_products":
+        return (
+          <div className="space-y-4">
+            <Text label="Heading" max={90} value={s.content.heading} onChange={(v) => update(s.id, { heading: v })} />
+            <Text label="Introduction" max={300} rows={2} value={s.content.intro} onChange={(v) => update(s.id, { intro: v })} />
+            <Field label="Number of products (when none are picked below)" htmlFor={`hp-limit-${s.id}`}>
+              <input id={`hp-limit-${s.id}`} type="number" min={2} max={24} className="admin-input w-28" value={s.content.limit} onChange={(e) => update(s.id, { limit: Number(e.target.value) })} />
+            </Field>
+            <ItemPicker label="Hand-picked products, in order (empty = products marked Featured)" options={products} value={s.content.product_ids} onChange={(ids) => update(s.id, { product_ids: ids })} ordered />
+          </div>
+        );
+      case "craftsmanship":
+        return (
+          <div className="space-y-4">
+            <Text label="Heading" max={90} value={s.content.heading} onChange={(v) => update(s.id, { heading: v })} />
+            <Text label="Introduction" max={300} rows={2} value={s.content.intro} onChange={(v) => update(s.id, { intro: v })} />
+            {s.content.steps.map((step, i) => (
+              <div key={i} className="grid gap-3 rounded-md border border-admin-border p-3 lg:grid-cols-[1fr_auto]">
+                <div className="space-y-3">
+                  <Text label={`Step ${i + 1} title`} max={60} value={step.title} onChange={(v) => update(s.id, { steps: s.content.steps.map((x, j) => (j === i ? { ...x, title: v } : x)) })} />
+                  <Text label={`Step ${i + 1} text`} max={300} rows={2} value={step.body} onChange={(v) => update(s.id, { steps: s.content.steps.map((x, j) => (j === i ? { ...x, body: v } : x)) })} />
+                  {s.content.steps.length > 1 && (
+                    <button type="button" className="admin-btn-ghost h-8 text-red-600" onClick={() => update(s.id, { steps: s.content.steps.filter((_, j) => j !== i) })}>
+                      Remove step
+                    </button>
+                  )}
+                </div>
+                <ImageField
+                  label="Image"
+                  folder="homepage"
+                  value={step.media_id ? (media[step.media_id] ?? null) : null}
+                  onChange={(a) => {
+                    if (a) setMedia((m) => ({ ...m, [a.id]: { id: a.id, path: a.path, alt_text: a.alt_text } }));
+                    update(s.id, { steps: s.content.steps.map((x, j) => (j === i ? { ...x, media_id: a?.id ?? null } : x)) });
+                  }}
+                />
+              </div>
+            ))}
+            {s.content.steps.length < 6 && (
+              <button type="button" className="admin-btn-secondary" onClick={() => update(s.id, { steps: [...s.content.steps, { title: "", body: "", media_id: null }] })}>
+                <Plus className="h-4 w-4" aria-hidden /> Add step
+              </button>
+            )}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Text label="Link text" max={40} value={s.content.link_label} onChange={(v) => update(s.id, { link_label: v })} />
+              <Text label="Link address" max={200} value={s.content.link_href} onChange={(v) => update(s.id, { link_href: v })} />
+            </div>
+          </div>
+        );
+      case "custom_forging":
+        return (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-4">
+              <Text label="Heading" max={120} value={s.content.heading} onChange={(v) => update(s.id, { heading: v })} />
+              <Text label="Text" max={800} rows={4} value={s.content.body} onChange={(v) => update(s.id, { body: v })} />
+              <Cta label="Button" value={s.content.cta} onChange={(v) => update(s.id, { cta: v })} />
+            </div>
+            <ImageField label="Background image (optional)" {...imageProps(s.id, "media_id", s.content.media_id)} />
+          </div>
+        );
+    }
+  }
+}
+
+function Cta({ label, value, onChange }: { label: string; value: CtaLink; onChange: (v: CtaLink) => void }) {
+  return (
+    <fieldset className="grid gap-2 sm:grid-cols-2">
+      <legend className="admin-label">{label}</legend>
+      <input aria-label={`${label} text`} className="admin-input" value={value.label} onChange={(e) => onChange({ ...value, label: e.target.value })} placeholder="Button text" />
+      <input aria-label={`${label} link`} className="admin-input font-mono" value={value.href} onChange={(e) => onChange({ ...value, href: e.target.value })} placeholder="/collections" />
+    </fieldset>
+  );
+}
+
+function Text({ label, value, onChange, rows, max }: { label: string; value: string; onChange: (v: string) => void; rows?: number; max: number }) {
+  const fid = useId();
+  return (
+    <Field label={label} htmlFor={fid} help={`${value.length}/${max}`}>
+      {rows ? (
+        <textarea id={fid} rows={rows} maxLength={max} className="admin-textarea" value={value} onChange={(e) => onChange(e.target.value)} />
+      ) : (
+        <input id={fid} maxLength={max} className="admin-input" value={value} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </Field>
+  );
+}
+
+function ItemPicker({ label, options, value, onChange, ordered }: { label: string; options: { id: string; label: string }[]; value: string[]; onChange: (ids: string[]) => void; ordered?: boolean }) {
+  const [choice, setChoice] = useState("");
+  const name = (id: string) => options.find((o) => o.id === id)?.label ?? "(unavailable — unpublished or deleted)";
+  return (
+    <div>
+      <p className="admin-label">{label}</p>
+      {value.length > 0 &&
+        (ordered ? (
+          <SortableList
+            label={label}
+            items={value}
+            getKey={(v) => v}
+            onChange={onChange}
+            render={(v) => (
+              <div className="flex items-center justify-between gap-2 text-sm">
+                {name(v)}
+                <button type="button" className="admin-btn-ghost h-7 px-2" aria-label={`Remove ${name(v)}`} onClick={() => onChange(value.filter((x) => x !== v))}>
+                  <X className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </div>
+            )}
+          />
+        ) : (
+          <ul className="mb-2 flex flex-wrap gap-1.5">
+            {value.map((v) => (
+              <li key={v} className="inline-flex items-center gap-1 rounded-full bg-admin-hover px-2.5 py-1 text-xs">
+                {name(v).replace(/^(— )+/, "")}
+                <button type="button" aria-label={`Remove ${name(v)}`} onClick={() => onChange(value.filter((x) => x !== v))}>
+                  <X className="h-3 w-3" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
+      <div className="mt-2 flex gap-2">
+        <select aria-label={`Add to: ${label}`} className="admin-input" value={choice} onChange={(e) => setChoice(e.target.value)}>
+          <option value="">— Choose —</option>
+          {options
+            .filter((o) => !value.includes(o.id))
+            .map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+        </select>
+        <button
+          type="button"
+          className="admin-btn-secondary"
+          disabled={!choice}
+          onClick={() => {
+            onChange([...value, choice]);
+            setChoice("");
+          }}
+        >
+          Add
+        </button>
+      </div>
+    </div>
+  );
+}
