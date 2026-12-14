@@ -7,6 +7,42 @@ import { mediaUrl, objectPosition } from "@/lib/media";
 import type { MediaImage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+/**
+ * Horizontal swipe on touch screens. Returns handlers for the element and a check that tells a
+ * click handler to ignore the tap that ended a swipe.
+ */
+function useSwipe(onSwipe: (direction: 1 | -1) => void) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  return {
+    handlers: {
+      onTouchStart: (e: React.TouchEvent) => {
+        const t = e.touches[0];
+        start.current = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+        swiped.current = false;
+      },
+      onTouchEnd: (e: React.TouchEvent) => {
+        const s = start.current;
+        const t = e.changedTouches[0];
+        start.current = null;
+        if (!s || !t) return;
+        const dx = t.clientX - s.x;
+        const dy = t.clientY - s.y;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          swiped.current = true;
+          onSwipe(dx < 0 ? 1 : -1);
+        }
+      },
+    },
+    /** True once, right after a swipe, so the click that follows it is ignored. */
+    consumeSwipe: () => {
+      const was = swiped.current;
+      swiped.current = false;
+      return was;
+    },
+  };
+}
+
 export function ProductGallery({ images, productName }: { images: MediaImage[]; productName: string }) {
   const [index, setIndex] = useState(0);
   const [zoomed, setZoomed] = useState(false);
@@ -18,6 +54,11 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
     setZoomed(false);
     setIndex((i) => (i + delta + images.length) % images.length);
   }, [images.length]);
+
+  const many = images.length > 1;
+  const mainSwipe = useSwipe((d) => many && go(d));
+  // In the viewer a swipe changes image only when not zoomed in (then a drag is for looking around).
+  const viewerSwipe = useSwipe((d) => many && !zoomed && go(d));
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -47,7 +88,13 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
   return (
     <div className="lg:sticky lg:top-28">
       <div className="relative border border-line bg-soft-white">
-        <button type="button" onClick={open} className="group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden" aria-label={`Enlarge image ${index + 1} of ${images.length}`}>
+        <button
+          type="button"
+          {...mainSwipe.handlers}
+          onClick={() => !mainSwipe.consumeSwipe() && open()}
+          className="group relative block aspect-[4/5] w-full cursor-zoom-in touch-pan-y overflow-hidden"
+          aria-label={`Enlarge image ${index + 1} of ${images.length}`}
+        >
           <Image
             src={mediaUrl(current.path)}
             alt={current.alt || productName}
@@ -63,6 +110,11 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
             <ZoomIn className="h-4 w-4" aria-hidden />
           </span>
         </button>
+        {many && (
+          <span aria-hidden className="absolute bottom-3 left-3 bg-charcoal/75 px-2 py-0.5 text-[0.7rem] font-medium tracking-wide text-soft-white tabular-nums lg:hidden print:hidden">
+            {index + 1} / {images.length}
+          </span>
+        )}
         {current.isPlaceholder && (
           <span className="absolute top-3 left-3 bg-charcoal/80 px-2 py-0.5 text-[0.65rem] font-semibold tracking-[0.12em] text-soft-white uppercase">Placeholder</span>
         )}
@@ -106,7 +158,9 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
               type="button"
               className={cn("relative block h-full w-full", zoomed ? "cursor-zoom-out" : "cursor-zoom-in")}
               aria-label={zoomed ? "Zoom out" : "Zoom in"}
+              {...viewerSwipe.handlers}
               onClick={(e) => {
+                if (viewerSwipe.consumeSwipe()) return;
                 const rect = e.currentTarget.getBoundingClientRect();
                 setOrigin(`${((e.clientX - rect.left) / rect.width) * 100}% ${((e.clientY - rect.top) / rect.height) * 100}%`);
                 setZoomed((z) => !z);

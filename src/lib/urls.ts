@@ -42,7 +42,7 @@ export function normalisePath(path: string): string {
 /** Paths owned by the application; administrator-created pages may not use them. */
 export const RESERVED_SLUGS = new Set([
   "admin", "api", "collections", "products", "search", "about", "craftsmanship", "custom-forging", "faq",
-  "contact", "privacy-policy", "inquiry-list", "sitemap.xml", "robots.txt", "_next", "favicon.ico", "icon", "opengraph-image",
+  "contact", "privacy-policy", "inquiry-list", "compare", "sitemap.xml", "robots.txt", "_next", "favicon.ico", "icon", "opengraph-image",
   "auth", "login", "logout", "static", "public", "images", "media", "preview", "placeholders", "fonts",
 ]);
 

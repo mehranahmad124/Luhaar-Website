@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { Check, ClipboardList, Link2, X } from "lucide-react";
-import { inquiryListMessage, inquiryListShareUrl, inquiryListSummary, type InquiryListItem } from "@/lib/inquiry-list";
+import { Check, ClipboardList, Columns3, Link2, X } from "lucide-react";
+import { COMPARE_MAX, compareUrl, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, type InquiryListItem } from "@/lib/inquiry-list";
 import { addInquiryItems, clearInquiryList, removeInquiryItem, useInquiryList } from "@/lib/inquiry-list-store";
 import { InquiryForm } from "@/components/public/inquiry-form";
 import { RecentlyViewed } from "@/components/public/recently-viewed";
@@ -173,6 +173,12 @@ function FullList({ items, sent, onSent }: { items: InquiryListItem[]; sent: boo
           <Link href="/collections" className="link-underline inline-block py-3 text-sm">
             Continue browsing
           </Link>
+          {items.length > 1 && (
+            <Link href={compareUrl(items.map((i) => i.slug))} className="inline-flex min-h-11 items-center gap-2 text-sm text-iron hover:text-charcoal">
+              <Columns3 className="h-4 w-4" aria-hidden />
+              <span className="link-underline">{items.length > COMPARE_MAX ? `Compare the first ${COMPARE_MAX}` : "Compare specifications"}</span>
+            </Link>
+          )}
           {items.length > 0 && <ShareListButton items={items} />}
         </div>
       </section>

@@ -6,7 +6,8 @@ import { isSafeLink, normalisePath, pagePath, safeRedirectPath } from "@/lib/url
 import { clampInt, normaliseWhatsApp, slugify, SLUG_PATTERN } from "@/lib/utils";
 import { inquirySchema, matchesMagicBytes, safeFilename, validateAttachment } from "@/lib/validation/inquiry";
 import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@/lib/validation/admin";
-import { INQUIRY_LIST_MAX, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
+import { COMPARE_MAX, compareRows, compareUrl, INQUIRY_LIST_MAX, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
+import { cleanDraft, differsFrom } from "@/lib/inquiry-draft";
 
 describe("slugify", () => {
   it("creates URL-safe slugs", () => {
@@ -195,5 +196,36 @@ describe("shared inquiry list links", () => {
     expect(parseSharedPieces("a-ring, A-RING,,../admin,<script>,x y,ok-2")).toEqual(["a-ring", "ok-2"]);
     expect(parseSharedPieces(Array.from({ length: 60 }, (_, i) => `p-${i}`).join(","))).toHaveLength(INQUIRY_LIST_MAX);
     expect(parseSharedPieces(`${"a".repeat(121)},b`)).toEqual(["b"]);
+  });
+});
+
+describe("comparison", () => {
+  const spec = (key: string, value: string) => ({ key, label: key[0]!.toUpperCase() + key.slice(1), value });
+
+  it("merges every specification in first-seen order and marks rows that agree", () => {
+    const rows = compareRows([
+      { specs: [spec("material", "Iron"), spec("finish", "Waxed")] },
+      { specs: [spec("material", "iron "), spec("length", "30 cm")] },
+    ]);
+    expect(rows.map((r) => r.key)).toEqual(["material", "finish", "length"]);
+    expect(rows[0]).toMatchObject({ values: ["Iron", "iron"], same: true });
+    expect(rows[1]).toMatchObject({ values: ["Waxed", ""], same: false });
+  });
+
+  it("links at most the comparison limit", () => {
+    expect(compareUrl(["a", "b"])).toBe("/compare?pieces=a,b");
+    expect(compareUrl(["a", "b", "c", "d", "e", "f"]).split(",")).toHaveLength(COMPARE_MAX);
+  });
+});
+
+describe("inquiry drafts", () => {
+  it("keeps only known text fields, never consent or the honeypot", () => {
+    expect(cleanDraft({ fullName: "Ana", email: " ", privacyConsent: true, website: "spam", message: 5, quantity: "50" })).toEqual({ fullName: "Ana", quantity: "50" });
+  });
+
+  it("only counts as a draft when the visitor changed what the page pre-filled", () => {
+    const defaults = { inquiryType: "product" as const, productName: "Iron Ring", productReference: "R1", message: "" };
+    expect(differsFrom({ inquiryType: "product", productName: "Iron Ring", productReference: "R1" }, defaults)).toBe(false);
+    expect(differsFrom({ inquiryType: "product", productName: "Iron Ring", productReference: "R1", fullName: "Ana" }, defaults)).toBe(true);
   });
 });

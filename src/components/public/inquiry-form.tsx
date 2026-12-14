@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Loader2, Paperclip } from "lucide-react";
+import { CheckCircle2, History, Loader2, Paperclip } from "lucide-react";
 import { inquirySchema, MAX_ATTACHMENT_BYTES, type InquiryData, type InquiryInput } from "@/lib/validation/inquiry";
 import { INQUIRY_TYPES, type InquiryType } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { clearDraft, cleanDraft, DRAFT_FIELDS, differsFrom, draftKey, loadDraft, saveDraft } from "@/lib/inquiry-draft";
 
 interface Props {
   defaultType?: InquiryType;
@@ -34,17 +35,58 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
   const successRef = useRef<HTMLDivElement>(null);
   const [startedAt] = useState(() => Date.now());
 
+  const [defaults] = useState<InquiryInput>(() => ({
+    inquiryType: defaultType,
+    productName: productName ?? "",
+    productReference: productReference ?? "",
+    message: defaultMessage ?? "",
+    website: "",
+  } as InquiryInput));
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
     setFocus,
+    setValue,
+    watch,
   } = useForm<InquiryInput, unknown, InquiryData>({
     resolver: zodResolver(inquirySchema),
-    defaultValues: { inquiryType: defaultType, productName: productName ?? "", productReference: productReference ?? "", message: defaultMessage ?? "", website: "" },
+    defaultValues: defaults,
     shouldFocusError: true,
   });
+
+  // Unsent text is kept in this tab (see inquiry-draft.ts) and offered back on return.
+  const draftKeyRef = useRef<string | null>(null);
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const key = draftKey(window.location.pathname);
+    draftKeyRef.current = key;
+    const draft = loadDraft(key);
+    if (draft && differsFrom(draft, defaults)) {
+      for (const f of DRAFT_FIELDS) {
+        const v = draft[f];
+        if (v === undefined) continue;
+        if (f === "inquiryType" && (lockType || !INQUIRY_TYPES.some((t) => t.value === v))) continue;
+        setValue(f, v as never);
+      }
+      setRestored(true);
+    }
+    const sub = watch((values) => {
+      const d = cleanDraft(values);
+      saveDraft(key, differsFrom(d, defaults) ? d : {});
+    });
+    return () => sub.unsubscribe();
+  }, [defaults, lockType, setValue, watch]);
+
+  // Name every field: reset() alone leaves fields without a default (name, email…) as they are.
+  const clearedValues = () => ({ ...Object.fromEntries(DRAFT_FIELDS.map((k) => [k, ""])), ...defaults }) as InquiryInput;
+
+  const startOver = () => {
+    if (draftKeyRef.current) clearDraft(draftKeyRef.current);
+    reset(clearedValues());
+    setRestored(false);
+  };
 
   useEffect(() => {
     if (status.kind === "success") successRef.current?.focus();
@@ -70,7 +112,9 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
         return;
       }
       setStatus({ kind: "success", reference: json.reference, emailNote: json.emailNote ?? "" });
-      reset();
+      reset(clearedValues());
+      if (draftKeyRef.current) clearDraft(draftKeyRef.current);
+      setRestored(false);
       if (fileRef.current) fileRef.current.value = "";
       onSent?.();
     } catch {
@@ -112,6 +156,17 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
         Fields marked <span aria-hidden>*</span>
         <span className="sr-only">with an asterisk</span> are required.
       </p>
+
+      {restored && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-l-2 border-bronze bg-sandstone/40 px-4 py-2 text-sm text-iron">
+          <span className="inline-flex items-center gap-2">
+            <History className="h-4 w-4 text-bronze-strong" aria-hidden /> We kept what you typed earlier.
+          </span>
+          <button type="button" onClick={startOver} className="inline-flex min-h-11 items-center text-charcoal underline underline-offset-4 hover:text-bronze-strong">
+            Start over
+          </button>
+        </div>
+      )}
 
       {status.kind === "error" && (
         <div role="alert" className="border-l-2 border-red-800 bg-red-50 px-4 py-3 text-sm text-red-900">

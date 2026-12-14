@@ -58,3 +58,23 @@ export function parseSharedPieces(raw: string | undefined): string[] {
     .filter((s) => s.length <= 120 && SLUG_PATTERN.test(s));
   return [...new Set(slugs)].slice(0, INQUIRY_LIST_MAX);
 }
+
+/** How many pieces fit side by side on the comparison page. */
+export const COMPARE_MAX = 4;
+
+export function compareUrl(slugs: string[]): string {
+  return `/compare?pieces=${slugs.slice(0, COMPARE_MAX).map(encodeURIComponent).join(",")}`;
+}
+
+/**
+ * Rows for the comparison table: every specification any piece has, in the order first seen,
+ * with each piece's value (empty when it has none) and whether all pieces agree.
+ */
+export function compareRows(products: { specs: { key: string; label: string; value: string }[] }[]): { key: string; label: string; values: string[]; same: boolean }[] {
+  const order: { key: string; label: string }[] = [];
+  for (const p of products) for (const s of p.specs) if (!order.some((o) => o.key === s.key)) order.push({ key: s.key, label: s.label });
+  return order.map(({ key, label }) => {
+    const values = products.map((p) => p.specs.find((s) => s.key === key)?.value.trim() ?? "");
+    return { key, label, values, same: values.every((v) => v.toLowerCase() === values[0]?.toLowerCase()) };
+  });
+}

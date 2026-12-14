@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/public/json-ld";
 import { PageIntro } from "@/components/public/page-intro";
 import { Prose } from "@/components/public/prose";
 import { ForgedImage } from "@/components/public/forged-image";
+import { FaqSearch } from "@/components/public/faq-search";
 import { cn } from "@/lib/utils";
 
 export const revalidate = 900;
@@ -29,7 +30,8 @@ export default async function FaqPage() {
         )}
         <div>
           {page.body && <Prose markdown={page.body} className="mb-10" />}
-          <div className="max-w-3xl divide-y divide-line border-y border-line">
+          {items.length > 3 && <FaqSearch listId="faq-list" total={items.length} />}
+          <div id="faq-list" className="max-w-3xl divide-y divide-line border-y border-line">
             {items.map((item, i) => (
               <details key={i} className="group" open={i === 0}>
                 <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-4 font-serif text-xl text-charcoal sm:text-[1.4rem]">
