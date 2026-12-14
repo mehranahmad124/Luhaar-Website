@@ -83,6 +83,24 @@ export async function replaceSiteText(input: z.input<typeof schema>): Promise<Ac
       summary.occurrences += areaCount;
     }
 
+    // The public homepage shows the latest published revision, not the working draft. Publish a copy of
+    // that revision with the text replaced, so other unpublished draft edits are not published with it.
+    const { data: latest, error: revError } = await service.from("homepage_revisions").select("sections").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (revError) dbError(revError, "Reading the published homepage");
+    if (latest) {
+      const count = { n: 0 };
+      const sections = replaceDeep(latest.sections, find, replace, count);
+      if (count.n) {
+        summary.byArea.push({ area: "published homepage", rows: 1, occurrences: count.n });
+        summary.rows += 1;
+        summary.occurrences += count.n;
+        if (apply) {
+          const { error: insertError } = await service.from("homepage_revisions").insert({ sections, note: `Replaced “${find}” with “${replace}”`, created_by: session.user.id });
+          if (insertError) dbError(insertError, "Publishing the homepage");
+        }
+      }
+    }
+
     if (apply && summary.rows) {
       await audit(session, "content.replace_text", "site", null, { find, replace, rows: summary.rows, occurrences: summary.occurrences });
       refreshPublic(Object.values(TAGS), ["/"]);
