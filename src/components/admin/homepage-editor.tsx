@@ -156,6 +156,13 @@ export function HomepageEditor({
             <div className="space-y-4">
               <ImageField label="Desktop image (landscape, at least 2000px wide)" aspect="aspect-video" {...imageProps(s.id, "desktop_media_id", s.content.desktop_media_id)} />
               <ImageField label="Mobile image (portrait, optional)" aspect="aspect-[3/4]" {...imageProps(s.id, "mobile_media_id", s.content.mobile_media_id)} />
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={Boolean(s.content.text_below_image)} onChange={(e) => update(s.id, { text_below_image: e.target.checked })} />
+                <span>
+                  Show the heading below the image
+                  <span className="block text-xs text-admin-muted">For images that already contain a logo or text: shows the whole image, uncropped, with the heading and buttons underneath.</span>
+                </span>
+              </label>
             </div>
           </div>
         );

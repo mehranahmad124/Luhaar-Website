@@ -152,6 +152,7 @@ export const homepageContentSchemas = {
     secondary_cta: cta,
     desktop_media_id: optionalUuid,
     mobile_media_id: optionalUuid,
+    text_below_image: z.boolean().default(false),
   }),
   collections: z.object({ heading: z.string().trim().min(1).max(90), intro: z.string().trim().max(300), category_ids: z.array(uuid).max(12) }),
   introduction: z.object({

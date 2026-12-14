@@ -43,6 +43,8 @@ export function HeroSection({ content, media }: { content: HeroContent; media: M
   const mobile = (content.mobile_media_id ? media[content.mobile_media_id] : undefined) ?? desktop;
   const placeholder = desktop?.isPlaceholder || mobile?.isPlaceholder;
 
+  if (content.text_below_image) return <HeroTextBelow content={content} desktop={desktop} mobile={mobile} />;
+
   return (
     <section aria-labelledby="hero-heading" className="site-container pt-4 md:pt-6">
       <div className="relative overflow-hidden bg-iron">
@@ -95,6 +97,44 @@ export function HeroSection({ content, media }: { content: HeroContent; media: M
                 </Link>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Hero for images that already carry a logo or text: the whole image, uncropped, with the copy underneath. */
+function HeroTextBelow({ content, desktop, mobile }: { content: HeroContent; desktop?: MediaImage; mobile?: MediaImage }) {
+  const ratio = (m?: MediaImage) => (m?.width && m?.height ? `${m.width} / ${m.height}` : "21 / 9");
+  return (
+    <section aria-labelledby="hero-heading" className="site-container pt-4 md:pt-6">
+      <div className="overflow-hidden bg-charcoal">
+        {mobile && (
+          <div className="relative lg:hidden" style={{ aspectRatio: ratio(mobile) }}>
+            <Image src={mediaUrl(mobile.path)} alt={mobile.alt} fill priority fetchPriority="high" sizes="100vw" className="object-cover" />
+          </div>
+        )}
+        {desktop && (
+          <div className="relative hidden lg:block" style={{ aspectRatio: ratio(desktop) }}>
+            <Image src={mediaUrl(desktop.path)} alt={desktop.alt} fill priority sizes="(min-width: 1344px) 1344px, 100vw" className="object-cover" />
+          </div>
+        )}
+        <div className="flex flex-col gap-6 p-6 sm:p-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:px-16 lg:py-12">
+          <div className="max-w-2xl">
+            <p className="mb-4 text-[0.7rem] font-semibold tracking-[0.26em] text-sandstone uppercase">Hand-forged in Sialkot</p>
+            <h1 id="hero-heading" className="font-serif text-display font-medium text-soft-white">
+              {content.heading}
+            </h1>
+            {content.description && <p className="mt-5 max-w-xl text-[1.02rem] leading-relaxed text-sandstone">{content.description}</p>}
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <Link href={content.primary_cta.href} className="btn bg-soft-white text-charcoal hover:bg-sandstone">
+              {content.primary_cta.label}
+            </Link>
+            <Link href={content.secondary_cta.href} className="btn-ghost-light">
+              {content.secondary_cta.label}
+            </Link>
           </div>
         </div>
       </div>

@@ -221,6 +221,8 @@ export interface HeroContent {
   secondary_cta: CtaLink;
   desktop_media_id: string | null;
   mobile_media_id: string | null;
+  /** For images that already contain text or a logo: show them uncropped, with the heading below. */
+  text_below_image?: boolean;
 }
 export interface CollectionsContent {
   heading: string;
