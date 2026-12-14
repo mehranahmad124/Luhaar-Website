@@ -7,14 +7,14 @@ import { cn } from "@/lib/utils";
 /** Logo (when uploaded in settings, otherwise a small anvil mark) followed by the business name. */
 export function Wordmark({ name, logo, className, light }: { name: string; logo: MediaImage | null; className?: string; light?: boolean }) {
   return (
-    <Link href="/" className={cn("inline-flex min-w-0 items-center gap-2.5 sm:gap-3", className)} aria-label={`${name} — home`}>
+    <Link href="/" className={cn("inline-flex min-w-0 items-center gap-2.5 sm:gap-3", light && logo && "gap-3 sm:gap-4", className)} aria-label={`${name} — home`}>
       {logo ? (
         <Image
           src={mediaUrl(logo.path)}
           alt=""
           width={logo.width ?? 160}
           height={logo.height ?? 48}
-          className={cn("w-auto shrink-0", light ? "h-20" : "h-14 lg:h-16 xl:h-[4.5rem]")}
+          className={cn("w-auto shrink-0", light ? "h-24 sm:h-28" : "h-14 lg:h-16 xl:h-[4.5rem]")}
           unoptimized={logo.path.endsWith(".svg")}
           priority
         />
@@ -27,7 +27,7 @@ export function Wordmark({ name, logo, className, light }: { name: string; logo:
       <span
         className={cn(
           "truncate font-serif leading-none font-semibold tracking-[0.04em]",
-          logo ? "text-[1.3rem] sm:text-[1.5rem] lg:text-[1.4rem] xl:text-[1.65rem]" : "text-[1.45rem]",
+          !logo ? "text-[1.45rem]" : light ? "text-[1.75rem] sm:text-[2rem]" : "text-[1.3rem] sm:text-[1.5rem] lg:text-[1.4rem] xl:text-[1.65rem]",
           light ? "text-soft-white" : "text-charcoal",
         )}
       >
