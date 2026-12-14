@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { findRedirect, getCustomPage, getSettings } from "@/lib/data/public";
-import { buildMetadata } from "@/lib/seo/metadata";
+import { buildMetadata, notFoundMetadata } from "@/lib/seo/metadata";
 import { RESERVED_SLUGS } from "@/lib/urls";
 import { ContactCta, EditorialSections } from "@/components/public/page-content";
 import { PageIntro } from "@/components/public/page-intro";
@@ -28,9 +28,8 @@ function toSlug(parts: string[]): string | null {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
   const s = toSlug(slug);
-  if (!s) return {};
-  const [settings, page] = await Promise.all([getSettings(), getCustomPage(s)]);
-  if (!page) return { robots: { index: false } };
+  const [settings, page] = await Promise.all([getSettings(), s ? getCustomPage(s) : null]);
+  if (!page) return notFoundMetadata(settings);
   return buildMetadata({
     settings,
     title: page.seoTitle || page.title,

@@ -17,6 +17,11 @@ interface BuildOptions {
   absoluteTitle?: boolean;
 }
 
+/** Metadata for a URL that renders the 404 page, so it doesn't inherit the homepage title. */
+export function notFoundMetadata(settings: PublicSettings): Metadata {
+  return { title: { absolute: settings.seo.title_template.replace("%s", "Page not found") }, robots: { index: false } };
+}
+
 /** Consistent page metadata: unique title/description, canonical URL, Open Graph and robots. */
 export function buildMetadata(opts: BuildOptions): Metadata {
   const { settings } = opts;
