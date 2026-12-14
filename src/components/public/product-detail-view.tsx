@@ -27,7 +27,7 @@ export function ProductDetailView({ product, settings, related, isPreview = fals
 
   return (
     <>
-      <div className="site-container pt-6 pb-[var(--spacing-section)] md:pt-8">
+      <div className="site-container pt-6 pb-[var(--spacing-section)] md:pt-8 print:p-0">
         <div className="mb-6 hidden border-b border-charcoal pb-3 print:flex print:items-end print:justify-between">
           <div>
             <p className="font-serif text-2xl text-charcoal">{settings.business.name}</p>
@@ -48,7 +48,7 @@ export function ProductDetailView({ product, settings, related, isPreview = fals
           />
         </div>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 print:mt-0 print:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] print:gap-8">
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 print:mt-0 print:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] print:gap-8 print:text-[0.92rem]">
           <ProductGallery images={product.images} productName={product.name} />
 
           <div>
@@ -57,11 +57,11 @@ export function ProductDetailView({ product, settings, related, isPreview = fals
                 {product.category.name}
               </Link>
             )}
-            <h1 className="mt-3 font-serif text-[clamp(2rem,1.5rem+2vw,3rem)] leading-[1.1] font-medium text-charcoal">{product.name}</h1>
+            <h1 className="mt-3 font-serif text-[clamp(2rem,1.5rem+2vw,3rem)] leading-[1.1] font-medium text-charcoal print:text-[2rem]">{product.name}</h1>
             <p className="mt-3 text-sm tracking-wide text-stone">
               Reference <span className="font-medium text-charcoal">{product.sku}</span>
             </p>
-            {product.shortDescription && <p className="mt-6 text-[1.08rem] leading-[1.75] text-iron">{product.shortDescription}</p>}
+            {product.shortDescription && <p className="mt-6 text-[1.08rem] leading-[1.75] text-iron print:mt-4 print:text-base print:leading-relaxed">{product.shortDescription}</p>}
 
             <div id="product-actions" className="mt-8 flex flex-wrap items-center gap-3 print:hidden">
               <a href="#inquire" className="btn-primary">
@@ -80,13 +80,13 @@ export function ProductDetailView({ product, settings, related, isPreview = fals
             </div>
 
             {product.specs.length > 0 && (
-              <section aria-labelledby="specs-heading" className="mt-10">
+              <section aria-labelledby="specs-heading" className="mt-10 print:mt-6">
                 <h2 id="specs-heading" className="text-[0.72rem] font-semibold tracking-[0.2em] text-charcoal uppercase">
                   Specifications
                 </h2>
                 <dl className="mt-4 divide-y divide-line border-y border-line">
                   {product.specs.map((s) => (
-                    <div key={s.key} className="grid grid-cols-[minmax(0,10rem)_1fr] gap-4 py-3 text-sm">
+                    <div key={s.key} className="grid grid-cols-[minmax(0,10rem)_1fr] gap-4 py-3 text-sm print:break-inside-avoid print:py-2">
                       <dt className="text-stone">{s.label}</dt>
                       <dd className="text-charcoal">{s.value}</dd>
                     </div>
@@ -96,7 +96,7 @@ export function ProductDetailView({ product, settings, related, isPreview = fals
             )}
 
             {product.description && (
-              <section aria-labelledby="desc-heading" className="mt-10">
+              <section aria-labelledby="desc-heading" className="mt-10 print:mt-6">
                 <h2 id="desc-heading" className="text-[0.72rem] font-semibold tracking-[0.2em] text-charcoal uppercase">
                   About this piece
                 </h2>
@@ -117,13 +117,13 @@ export function ProductDetailView({ product, settings, related, isPreview = fals
             ))}
             {/* Closed <details> print empty, so the spec sheet gets an always-open copy. */}
             {details.map((d) => (
-              <section key={d.title} className="mt-6 hidden print:block">
+              <section key={d.title} className="mt-6 hidden print:mt-5 print:block">
                 <h2 className="text-[0.72rem] font-semibold tracking-[0.2em] text-charcoal uppercase">{d.title}</h2>
                 <Prose markdown={d.body} className="mt-2 text-[0.95rem]" />
               </section>
             ))}
 
-            <p className="mt-8 text-xs leading-relaxed text-stone">
+            <p className="mt-8 text-xs leading-relaxed text-stone print:mt-5">
               Each piece is forged by hand; small variations in size, texture and tone are part of its character.
             </p>
           </div>

@@ -276,6 +276,10 @@
   @page {
     margin: 14mm;
   }
+  .prose-forged {
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
   html,
   body {
     background: #fff !important;
