@@ -30,9 +30,28 @@ export const CLOUDINARY_FORMATS = "jpg,png,webp,avif";
 /** Stored in media_assets.original_path so deletes know where the file lives. */
 export const CLOUDINARY_REF_PREFIX = "cloudinary:";
 
+/** Accepts the value as Cloudinary shows it, including a pasted "CLOUDINARY_URL=" prefix or quotes. */
+export function normaliseCloudinaryUrl(value: string | undefined): string {
+  return (value ?? "")
+    .trim()
+    .replace(/^(export\s+)?CLOUDINARY_URL\s*=\s*/i, "")
+    .replace(/^["'<]+|[>"';]+$/g, "")
+    .trim();
+}
+
 export function parseCloudinaryUrl(value: string | undefined): CloudinaryConfig | null {
-  const m = /^cloudinary:\/\/([^:/@\s]+):([^@\s]+)@([a-z0-9_-]+)\/?$/i.exec((value ?? "").trim());
-  return m ? { apiKey: decodeURIComponent(m[1]!), apiSecret: decodeURIComponent(m[2]!), cloudName: m[3]! } : null;
+  const m = /^cloudinary:\/\/([^:/@\s]+):([^@\s]+)@([a-z0-9_-]+)\/?$/i.exec(normaliseCloudinaryUrl(value));
+  if (!m || /^<.*>$|^your/i.test(m[1]!)) return null;
+  return { apiKey: decodeURIComponent(m[1]!), apiSecret: decodeURIComponent(m[2]!), cloudName: m[3]! };
+}
+
+/** Why Cloudinary is not available, without revealing any secret. */
+export function cloudinaryProblem(): string {
+  const raw = process.env.CLOUDINARY_URL;
+  if (!raw?.trim()) return "CLOUDINARY_URL is not set on the server. Add it in Vercel (Production) and redeploy.";
+  const v = normaliseCloudinaryUrl(raw);
+  if (!v.startsWith("cloudinary://")) return "CLOUDINARY_URL is set but does not start with cloudinary:// — copy the API environment variable from the Cloudinary dashboard.";
+  return "CLOUDINARY_URL is set but is not in the form cloudinary://API_KEY:API_SECRET@CLOUD_NAME — check for missing parts or extra spaces.";
 }
 
 export function cloudinaryConfig(): CloudinaryConfig | null {

@@ -10,6 +10,7 @@ import {
   CLOUDINARY_FOLDER,
   CLOUDINARY_REF_PREFIX,
   cloudinaryConfig,
+  cloudinaryProblem,
   destroyResource,
   getResource,
   signedUploadFields,
@@ -166,7 +167,7 @@ export async function finalizeCloudinaryUpload(input: z.input<typeof cloudinaryF
   return runAction("media.write", async (session) => {
     const data = cloudinaryFinalizeSchema.parse(input);
     const cloud = cloudinaryConfig();
-    if (!cloud) throw new UserError("Cloudinary is not configured.");
+    if (!cloud) throw new UserError(cloudinaryProblem());
     if (!verifyUploadSignature(data.publicId, data.version, data.signature, cloud.apiSecret) || !data.publicId.startsWith(`${CLOUDINARY_FOLDER}/`)) {
       throw new UserError("The upload could not be verified. Please try again.");
     }
@@ -204,7 +205,7 @@ export async function importImageFromUrl(input: z.input<typeof urlImportSchema>)
   return runAction("media.write", async (session) => {
     const data = urlImportSchema.parse(input);
     const cloud = cloudinaryConfig();
-    if (!cloud) throw new UserError("Adding images from a URL needs Cloudinary. Add CLOUDINARY_URL to the site settings first.");
+    if (!cloud) throw new UserError(`Adding images from a URL needs Cloudinary. ${cloudinaryProblem()}`);
     let resource: CloudinaryResource;
     try {
       resource = await uploadFromUrl(cloud, data.url);

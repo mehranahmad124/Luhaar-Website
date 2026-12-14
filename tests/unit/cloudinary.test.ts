@@ -43,3 +43,12 @@ describe("media URLs", () => {
     expect(isCloudinaryPath("https://evil.example/image/upload/x.jpg")).toBe(false);
   });
 });
+
+describe("Cloudinary URL as pasted", () => {
+  it("accepts the dashboard line with prefix and quotes", () => {
+    const want = { apiKey: "123", apiSecret: "s3cr3t", cloudName: "demo" };
+    expect(parseCloudinaryUrl("CLOUDINARY_URL=cloudinary://123:s3cr3t@demo")).toEqual(want);
+    expect(parseCloudinaryUrl(' "cloudinary://123:s3cr3t@demo" ')).toEqual(want);
+    expect(parseCloudinaryUrl("cloudinary://<your_api_key>:<your_api_secret>@demo")).toBeNull();
+  });
+});

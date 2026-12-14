@@ -23,7 +23,7 @@ const supabaseHost = supabaseUrl ? new URL(supabaseUrl).hostname : undefined;
 
 /** Cloudinary cloud name (server-only variable, read at build time) so next/image only serves this account. */
 const cloudinaryCloud =
-  /@([a-z0-9_-]+)\/?$/i.exec(process.env.CLOUDINARY_URL?.trim() ?? "")?.[1] || process.env.CLOUDINARY_CLOUD_NAME?.trim() || undefined;
+  /@([a-z0-9_-]+)\/?["';>]*$/i.exec(process.env.CLOUDINARY_URL?.trim() ?? "")?.[1] || process.env.CLOUDINARY_CLOUD_NAME?.trim() || undefined;
 
 /**
  * Content Security Policy.
