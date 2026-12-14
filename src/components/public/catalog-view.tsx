@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { getFilterOptions, getSettings, searchProducts } from "@/lib/data/public";
 import { catalogHref, type CatalogQuery } from "@/lib/catalog";
@@ -25,6 +26,8 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
     getFilterOptions(categorySlug),
   ]);
   const pageCount = Math.max(1, Math.ceil(result.total / perPage));
+  // A page past the end (old link, edited URL) would otherwise claim the catalogue is empty.
+  if (query.page > pageCount) redirect(catalogHref(basePath, query, { page: pageCount }));
   const activeFilters = Object.entries(query.filters);
   const hasConstraints = Boolean(query.query) || activeFilters.length > 0;
   const sorts = query.query ? [{ value: "relevance", label: "Best match" }, ...PRODUCT_SORTS] : PRODUCT_SORTS;
