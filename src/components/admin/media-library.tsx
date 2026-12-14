@@ -4,7 +4,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CloudUpload, Download, Loader2, RefreshCw, X } from "lucide-react";
-import { countMediaToMigrate, getMediaUsage, getOriginalUrl, migrateMediaBatch, trashMedia, updateMedia, type MediaAsset } from "@/lib/admin/actions/media";
+import { countMediaToMigrate, getMediaUsage, getOriginalUrl, migrateMediaBatch, supabaseMediaLeftovers, trashMedia, updateMedia, type MediaAsset } from "@/lib/admin/actions/media";
 import { mediaUrl } from "@/lib/media";
 import { cn, formatBytes, formatDate } from "@/lib/utils";
 import { Badge, EmptyState, Field } from "@/components/admin/ui";
@@ -21,6 +21,7 @@ export function MediaLibrary({ items, folders, canWrite, canDelete }: { items: M
   return (
     <div className="space-y-4">
       {canWrite && <MigrateToCloudinary />}
+      {canDelete && <SupabaseLeftovers />}
       {canWrite && <MediaUploader folder="general" onUploaded={() => router.refresh()} />}
       {items.length === 0 ? (
         <EmptyState title="No images found" description="Upload product photographs, banners and page images here." />
@@ -271,6 +272,38 @@ function MigrateToCloudinary() {
           {running ? "Moving…" : failed.length ? "Retry the rest" : "Move to Cloudinary"}
         </button>
       )}
+    </div>
+  );
+}
+
+/** Offers to delete old Supabase copies that no library image uses any more (after the move to Cloudinary). */
+function SupabaseLeftovers() {
+  const [info, setInfo] = useState<{ files: number; bytes: number } | null>(null);
+
+  useEffect(() => {
+    void supabaseMediaLeftovers(false).then((r) => r.ok && r.data && setInfo(r.data));
+  }, []);
+
+  if (!info || info.files === 0) return null;
+  return (
+    <div className="admin-card flex flex-wrap items-center gap-3 p-3 text-sm">
+      <p className="min-w-48 flex-1">
+        <strong>{info.files}</strong> old Supabase file{info.files === 1 ? "" : "s"} ({formatBytes(info.bytes)}) {info.files === 1 ? "is" : "are"} no longer used by any image. They were kept as a backup after the move to Cloudinary.
+      </p>
+      <ConfirmButton
+        className="admin-btn-secondary text-red-600"
+        title="Delete the old Supabase copies?"
+        description={`This permanently deletes ${info.files} files (${formatBytes(info.bytes)}) from Supabase Storage. Images on Cloudinary are not affected. This cannot be undone.`}
+        confirmLabel="Delete permanently"
+        typeToConfirm="DELETE"
+        action={async () => {
+          const r = await supabaseMediaLeftovers(true);
+          return r.ok ? { ok: true, message: `${r.data?.deleted ?? 0} old files deleted` } : r;
+        }}
+        onDone={(r) => r.ok && setInfo({ files: 0, bytes: 0 })}
+      >
+        Delete old copies
+      </ConfirmButton>
     </div>
   );
 }

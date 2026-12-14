@@ -441,6 +441,75 @@ export async function migrateMediaBatch(skip: string[] = []): Promise<ActionResu
   });
 }
 
+type StorageClient = ReturnType<typeof createServiceClient>;
+
+async function listAllFiles(service: StorageClient, bucket: string, prefix = ""): Promise<{ path: string; size: number }[]> {
+  const files: { path: string; size: number }[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await service.storage.from(bucket).list(prefix, { limit: 1000, offset, sortBy: { column: "name", order: "asc" } });
+    if (error) throw new UserError(`Could not list the ${bucket} storage: ${error.message}`);
+    for (const entry of data ?? []) {
+      const full = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.id === null) files.push(...(await listAllFiles(service, bucket, full)));
+      else if (entry.name !== ".emptyFolderPlaceholder") files.push({ path: full, size: Number((entry.metadata as { size?: number } | null)?.size ?? 0) });
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return files;
+}
+
+/**
+ * Old Supabase copies of images that now live elsewhere (Cloudinary): files in the media buckets that
+ * no library image (trashed ones included) refers to. With `remove`, they are deleted permanently.
+ */
+export async function supabaseMediaLeftovers(remove = false): Promise<ActionResult<{ files: number; bytes: number; deleted: number; stillUsed: number }>> {
+  return runAction("media.delete", async (session) => {
+    const service = createServiceClient();
+    const { data: rows, error } = await service.from("media_assets").select("path, original_path, variants");
+    if (error) dbError(error, "Loading images");
+    const used = new Set<string>();
+    for (const r of rows ?? []) {
+      used.add(r.path as string);
+      if (r.original_path) used.add(r.original_path as string);
+      for (const v of (r.variants as { path: string }[] | null) ?? []) used.add(v.path);
+    }
+
+    const buckets = [PUBLIC_MEDIA_BUCKET, ORIGINALS_BUCKET] as const;
+    const leftovers: Record<string, string[]> = {};
+    let files = 0;
+    let bytes = 0;
+    let stillUsed = 0;
+    for (const bucket of buckets) {
+      const all = await listAllFiles(service, bucket);
+      leftovers[bucket] = [];
+      for (const f of all) {
+        if (used.has(f.path)) {
+          stillUsed++;
+          continue;
+        }
+        leftovers[bucket]!.push(f.path);
+        files++;
+        bytes += f.size;
+      }
+    }
+
+    let deleted = 0;
+    if (remove) {
+      for (const bucket of buckets) {
+        const list = leftovers[bucket]!;
+        for (let i = 0; i < list.length; i += 100) {
+          const chunk = list.slice(i, i + 100);
+          const { error: removeError } = await service.storage.from(bucket).remove(chunk);
+          if (removeError) throw new UserError(`Deleted ${deleted} files, then failed: ${removeError.message}`);
+          deleted += chunk.length;
+        }
+      }
+      await audit(session, "media.purge_leftovers", "media", null, { deleted, bytes });
+    }
+    return { ok: true, data: { files, bytes, deleted, stillUsed } };
+  });
+}
+
 /** Server-rendered Markdown preview for the editor (same sanitiser as the public site). */
 export async function previewMarkdown(markdown: string): Promise<string> {
   return renderMarkdown(markdown.slice(0, 50000));
