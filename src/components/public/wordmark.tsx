@@ -14,7 +14,7 @@ export function Wordmark({ name, logo, className, light }: { name: string; logo:
           alt=""
           width={logo.width ?? 160}
           height={logo.height ?? 48}
-          className="h-9 w-auto"
+          className={light ? "h-20 w-auto" : "h-12 w-auto lg:h-14"}
           unoptimized={logo.path.endsWith(".svg")}
           priority
         />
