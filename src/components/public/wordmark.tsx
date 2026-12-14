@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /** Logo (when uploaded in settings, otherwise a small anvil mark) followed by the business name. */
 export function Wordmark({ name, logo, className, light }: { name: string; logo: MediaImage | null; className?: string; light?: boolean }) {
   return (
-    <Link href="/" className={cn("inline-flex min-w-0 items-center gap-2.5 sm:gap-3", light && logo && "gap-3 sm:gap-4", className)} aria-label={`${name} — home`}>
+    <Link href="/" className={cn("inline-flex min-w-0 items-center", light && logo ? "gap-3 sm:gap-4" : "gap-2.5 sm:gap-3", className)} aria-label={`${name} — home`}>
       {logo ? (
         <Image
           src={mediaUrl(logo.path)}
