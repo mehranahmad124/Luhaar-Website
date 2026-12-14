@@ -224,6 +224,7 @@ export const previewSource: PublicSource = {
       seo: DEFAULT_SEO,
       analytics: { ...DEFAULT_ANALYTICS, first_party_enabled: false },
       logo: null,
+      lightLogo: null,
       shareImage: null,
     };
   },

@@ -170,7 +170,7 @@ export const supabaseSource: PublicSource = {
     const branding = settingValue(rows, "branding", DEFAULT_BRANDING);
     branding.colors = { ...DEFAULT_BRANDING.colors, ...branding.colors };
     const preferences = settingValue(rows, "preferences", DEFAULT_PREFERENCES);
-    const media = await getMedia([branding.logo_media_id, preferences.default_share_image_id]);
+    const media = await getMedia([branding.logo_media_id, branding.alt_logo_media_id, preferences.default_share_image_id]);
     return {
       business: settingValue(rows, "business", DEFAULT_BUSINESS),
       social: settingValue(rows, "social", [] as PublicSettings["social"]),
@@ -179,6 +179,7 @@ export const supabaseSource: PublicSource = {
       seo: settingValue(rows, "seo", DEFAULT_SEO),
       analytics: settingValue(rows, "analytics", DEFAULT_ANALYTICS),
       logo: media.get(branding.logo_media_id ?? "") ?? null,
+      lightLogo: media.get(branding.alt_logo_media_id ?? "") ?? null,
       shareImage: media.get(preferences.default_share_image_id ?? "") ?? null,
     };
   },

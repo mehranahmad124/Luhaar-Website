@@ -192,6 +192,8 @@ export interface PublicSettings {
   seo: SeoSettings;
   analytics: AnalyticsSettings;
   logo: MediaImage | null;
+  /** Light version of the logo for dark backgrounds (the footer). */
+  lightLogo: MediaImage | null;
   shareImage: MediaImage | null;
 }
 

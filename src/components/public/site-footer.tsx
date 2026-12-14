@@ -16,7 +16,7 @@ export function SiteFooter({ settings, items, categories }: { settings: PublicSe
     <footer className="mt-auto bg-iron text-sandstone">
       <div className="site-container grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:gap-10">
         <div className="max-w-sm">
-          <Wordmark name={business.name} logo={settings.logo} light />
+          <Wordmark name={business.name} logo={settings.lightLogo} light />
           {business.tagline && <p className="mt-5 font-serif text-xl text-soft-white italic">{business.tagline}</p>}
           {business.description && <p className="mt-3 text-sm leading-relaxed text-sandstone/85">{business.description}</p>}
         </div>
