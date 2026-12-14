@@ -52,7 +52,7 @@ export default async function SeoPage() {
     <>
       <PageHeader title="SEO manager" description="Search settings, content checks and URL redirects." crumbs={[{ label: "SEO manager" }]} />
       <div className="space-y-6">
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <SeoSettingsForm initial={seo} canWrite={canWrite} />
           <Card title="Search engine files">
             <ul className="space-y-2 text-sm">
@@ -76,7 +76,7 @@ export default async function SeoPage() {
         </div>
 
         <Card title={`Content checks (${issues.length + duplicates.length + broken.length + (media?.length ?? 0)})`} description="Fixing these helps search engines and visitors understand each page.">
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div>
               <h3 className="mb-2 text-sm font-semibold">Missing descriptions ({issues.length})</h3>
               {issues.length === 0 ? <p className="text-sm text-admin-muted">None.</p> : (

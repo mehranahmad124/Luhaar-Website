@@ -72,7 +72,7 @@ export default async function Dashboard() {
         )}
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
         {canInquiries && (
           <Card title="Latest inquiries" actions={<Link href="/admin/inquiries" className="text-xs underline">All inquiries</Link>}>
             {recent.length === 0 ? (

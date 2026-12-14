@@ -178,7 +178,7 @@ export function ProductEditor({
   const missingAlt = values.images.filter((i) => !i.alt_text).length;
 
   return (
-    <form onSubmit={handleSubmit((v) => onSubmit(v))} noValidate className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <form onSubmit={handleSubmit((v) => onSubmit(v))} noValidate className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <fieldset disabled={readOnly} className="min-w-0 space-y-6">
         {readOnly && <Notice tone="info">You have read-only access to products.</Notice>}
         {product?.deleted_at && <Notice tone="warning">This product is in the trash and hidden from the website. Restore it from Backup & Recovery → Trash.</Notice>}

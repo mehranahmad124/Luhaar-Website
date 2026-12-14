@@ -207,7 +207,7 @@
     @apply admin-btn text-admin-text hover:bg-admin-hover;
   }
   .admin-table {
-    @apply w-full text-left text-sm;
+    @apply relative w-full text-left text-sm;
   }
   .admin-table th {
     @apply border-b border-admin-border px-3 py-2.5 text-xs font-medium tracking-wide text-admin-muted uppercase;

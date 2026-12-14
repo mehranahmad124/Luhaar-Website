@@ -71,7 +71,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             <StatCard label="Inquiries" value={summary.inquiries.toLocaleString()} hint={`${summary.product_inquiries} about a product`} href="/admin/inquiries" />
             <StatCard label="Inquiry rate" value={conversion ? `${conversion}%` : "—"} hint="Inquiries ÷ visitors" />
           </div>
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Card title="Page views per day">
               <DailyAreaChart data={daily} valueKey="views" unit="page views" label="Page views per day" />
             </Card>
@@ -79,7 +79,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
               <DailyBarChart data={dailyInq} valueKey="count" unit="inquiries" label="Inquiries per day" />
             </Card>
           </div>
-          <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
             <Card>
               <RankedList title="Most viewed products" unit="views" rows={summary.top_products.map((p) => ({ name: `${p.name} (${p.sku})`, count: p.count, href: `/admin/products/${p.id}` }))} />
             </Card>

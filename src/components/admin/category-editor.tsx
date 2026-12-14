@@ -70,7 +70,7 @@ export function CategoryEditor({ category, productCount, parents, canWrite, canD
         e.preventDefault();
         save();
       }}
-      className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"
+      className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"
     >
       <fieldset disabled={!canWrite} className="min-w-0 space-y-6">
         {category?.deleted_at && <Notice tone="warning">This category is in the trash. Restore it from Backup & Recovery → Trash.</Notice>}

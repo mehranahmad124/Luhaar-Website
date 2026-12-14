@@ -98,7 +98,7 @@ function BrandingForm({ initial, media }: { initial: BrandingSettings; media: Re
   });
   return (
     <Card title="Branding" description="Colour changes are checked for readable contrast before saving.">
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           <ImageField label="Logo (optional — the text wordmark is used when empty)" aspect="aspect-[3/1]" {...img("logo_media_id")} />
           <ImageField label="Light logo for the dark footer (optional — the text wordmark is used when empty)" aspect="aspect-[3/1]" {...img("alt_logo_media_id")} />

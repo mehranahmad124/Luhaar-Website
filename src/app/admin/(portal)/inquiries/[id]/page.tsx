@@ -43,7 +43,7 @@ export default async function InquiryPage({ params }: { params: Promise<{ id: st
     <>
       {canWrite && !inq.is_read && <MarkReadOnOpen id={inq.id} />}
       <PageHeader title={`${inq.reference} · ${inq.full_name}`} description={`Received ${formatDateTime(inq.created_at)}`} crumbs={[{ label: "Customer inquiries", href: "/admin/inquiries" }, { label: inq.reference }]} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
           <Card title="Message">
             <p className="text-sm leading-relaxed whitespace-pre-wrap">{inq.message}</p>

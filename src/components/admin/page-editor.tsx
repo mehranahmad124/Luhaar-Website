@@ -84,7 +84,7 @@ export function PageEditor({ page, canWrite, canDelete }: { page: EditorPage | n
         e.preventDefault();
         save();
       }}
-      className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"
+      className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"
     >
       <fieldset disabled={!canWrite} className="min-w-0 space-y-6">
         {isSystem && <Notice tone="info">This is a core page. Its address ({path}) is fixed; you can change all of its content.</Notice>}

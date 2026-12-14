@@ -68,10 +68,10 @@ export function ProductImporter({ specKeys, canPublish }: { specKeys: string[]; 
       <Card title="1. Prepare your file">
         <ul className="list-disc space-y-1 pl-5 text-sm text-admin-muted">
           <li>
-            Required columns: <code>sku</code>, <code>name</code>. Optional: {BASE_COLUMNS.slice(2).map((c) => <code key={c} className="mr-1">{c}</code>)}
+            Required columns: <code>sku</code>, <code>name</code>. Optional: {BASE_COLUMNS.slice(2).map((c) => <code key={c} className="mr-1 inline-block">{c}</code>)}
           </li>
           <li>
-            Specification columns use the field key: {specKeys.map((k) => <code key={k} className="mr-1">{k}</code>)}. Numbers may include a unit, e.g. <code>12 cm</code>.
+            Specification columns use the field key: {specKeys.map((k) => <code key={k} className="mr-1 inline-block">{k}</code>)}. Numbers may include a unit, e.g. <code>12 cm</code>.
           </li>
           <li>Separate multiple tags with a semicolon. Use “yes” or “no” for featured / new arrival.</li>
           {!canPublish && <li>Your role can import drafts only — leave the status column empty or set it to “draft”.</li>}

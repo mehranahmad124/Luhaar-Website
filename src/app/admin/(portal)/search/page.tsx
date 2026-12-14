@@ -67,7 +67,7 @@ export default async function AdminSearch({ searchParams }: { searchParams: Prom
       ) : found.length === 0 ? (
         <EmptyState title="Nothing found" description="Try a product reference, a customer name or part of a title." />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {found.map((g) => (
             <Card key={g.title} title={g.title}>
               <ul className="divide-y divide-admin-border text-sm">
