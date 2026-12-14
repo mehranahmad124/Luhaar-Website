@@ -107,29 +107,36 @@ export function HeroSection({ content, media }: { content: HeroContent; media: M
 /** Hero for images that already carry a logo or text: the whole image, uncropped, with the copy underneath. */
 function HeroTextBelow({ content, desktop, mobile }: { content: HeroContent; desktop?: MediaImage; mobile?: MediaImage }) {
   const ratio = (m?: MediaImage) => (m?.width && m?.height ? `${m.width} / ${m.height}` : "21 / 9");
+  // Fades the bottom of the picture into the warm forge-black panel so image and text read as one banner.
+  const fade = <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-forge" />;
   return (
-    <section aria-labelledby="hero-heading" className="site-container pt-4 md:pt-6">
-      <div className="overflow-hidden bg-charcoal">
+    <section aria-labelledby="hero-heading" className="site-container pt-3 sm:pt-4 md:pt-6">
+      <div className="overflow-hidden bg-forge ring-1 ring-bronze/40">
         {mobile && (
           <div className="relative lg:hidden" style={{ aspectRatio: ratio(mobile) }}>
             <Image src={mediaUrl(mobile.path)} alt={mobile.alt} fill priority fetchPriority="high" sizes="100vw" className="object-cover" />
+            {fade}
           </div>
         )}
         {desktop && (
           <div className="relative hidden lg:block" style={{ aspectRatio: ratio(desktop) }}>
             <Image src={mediaUrl(desktop.path)} alt={desktop.alt} fill priority sizes="(min-width: 1344px) 1344px, 100vw" className="object-cover" />
+            {fade}
           </div>
         )}
-        <div className="flex flex-col gap-6 p-6 sm:p-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:px-16 lg:py-12">
-          <div className="max-w-2xl">
-            <p className="mb-4 text-[0.7rem] font-semibold tracking-[0.26em] text-sandstone uppercase">Hand-forged in Sialkot</p>
-            <h1 id="hero-heading" className="font-serif text-display font-medium text-soft-white">
-              {content.heading}
-            </h1>
-            {content.description && <p className="mt-5 max-w-xl text-[1.02rem] leading-relaxed text-sandstone">{content.description}</p>}
+        <div className="relative px-5 pt-2 pb-9 text-center sm:px-10 sm:pb-12 lg:px-16 lg:pt-4 lg:pb-14">
+          <div aria-hidden className="mx-auto mb-5 flex max-w-xs items-center gap-3 text-bronze">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-bronze/80" />
+            <span className="h-2 w-2 rotate-45 border border-bronze" />
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-bronze/80" />
           </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <Link href={content.primary_cta.href} className="btn bg-soft-white text-charcoal hover:bg-sandstone">
+          <p className="mb-3 text-[0.68rem] font-semibold tracking-[0.28em] text-ember uppercase sm:text-[0.72rem]">Hand-forged in Sialkot</p>
+          <h1 id="hero-heading" className="mx-auto max-w-3xl font-serif text-[2.1rem] leading-[1.1] font-medium text-soft-white sm:text-5xl lg:text-[3.4rem]">
+            {content.heading}
+          </h1>
+          {content.description && <p className="mx-auto mt-4 max-w-2xl text-[0.98rem] leading-relaxed text-sandstone/90 sm:mt-5 sm:text-[1.05rem]">{content.description}</p>}
+          <div className="mt-7 flex flex-col justify-center gap-3 sm:mt-8 sm:flex-row">
+            <Link href={content.primary_cta.href} className="btn bg-ember text-charcoal hover:bg-sandstone">
               {content.primary_cta.label}
             </Link>
             <Link href={content.secondary_cta.href} className="btn-ghost-light">
@@ -151,7 +158,7 @@ export function CollectionsSection({ content, categories }: { content: Collectio
   return (
     <section className="site-container py-[var(--spacing-section)]">
       <SectionHeader title={content.heading} intro={content.intro} action={{ label: "All collections", href: "/collections" }} />
-      <ul className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-3">
         {chosen.map((c) => (
           <li key={c.id}>
             <CategoryCard category={c} />
@@ -218,15 +225,18 @@ export function CraftsmanshipSection({ content, media }: { content: Craftsmanshi
             </Link>
           )}
         </div>
-        <ol className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="grid gap-x-6 gap-y-6 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-4">
           {content.steps.map((step, i) => {
             const image = step.media_id ? media[step.media_id] : undefined;
             return (
-              <li key={i} className="border-t border-soft-white/15 pt-5">
-                {image && <ForgedImage image={image} ratio="4/3" sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 90vw" className="mb-5 bg-charcoal" />}
-                <p className="font-serif text-sm text-sandstone/80">{String(i + 1).padStart(2, "0")}</p>
-                <h3 className="mt-1 font-serif text-2xl text-soft-white">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-sandstone/90">{step.body}</p>
+              // Phones: a compact row (small picture beside the text). Larger screens: picture above the text.
+              <li key={i} className="flex gap-4 border-t border-soft-white/15 pt-5 sm:block">
+                {image && <ForgedImage image={image} ratio="4/3" sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 35vw" className="w-[38%] shrink-0 self-start bg-charcoal sm:mb-5 sm:w-auto" />}
+                <div className="min-w-0">
+                  <p className="font-serif text-sm text-sandstone/80">{String(i + 1).padStart(2, "0")}</p>
+                  <h3 className="mt-1 font-serif text-xl text-soft-white sm:text-2xl">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-sandstone/90">{step.body}</p>
+                </div>
               </li>
             );
           })}

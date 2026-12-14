@@ -38,7 +38,7 @@ export function MobileMenu({ items }: { items: NavItem[] }) {
         aria-label="Site menu"
         className="m-0 ml-auto h-dvh max-h-none w-[min(24rem,100vw)] max-w-none bg-parchment p-0 text-charcoal backdrop:bg-charcoal/40"
       >
-        <div className="flex h-16 items-center justify-between border-b border-line px-5">
+        <div className="flex h-[4.5rem] items-center justify-between border-b border-line px-5">
           <span className="font-serif text-xl">Menu</span>
           <button type="button" className="grid h-11 w-11 place-items-center" aria-label="Close menu" onClick={() => setOpen(false)}>
             <X className="h-5 w-5" aria-hidden />

@@ -22,7 +22,7 @@ export default async function FaqPage() {
       <PageIntro title={page.title} intro={page.excerpt} eyebrow="Help" crumbs={[{ name: "FAQ", href: "/faq" }]} />
       <div className={cn("site-container pb-[var(--spacing-section)]", page.featured && "grid gap-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-16")}>
         {page.featured && (
-          <div className="lg:sticky lg:top-28 lg:order-2 lg:self-start">
+          <div className="lg:sticky lg:top-32 lg:order-2 lg:self-start">
             <ForgedImage image={page.featured} ratio="16/9" sizes="100vw" priority className="lg:hidden" />
             <ForgedImage image={page.featured} ratio="4/5" sizes="35vw" className="hidden lg:block" />
           </div>

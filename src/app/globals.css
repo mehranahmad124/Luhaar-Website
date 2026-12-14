@@ -17,6 +17,8 @@
   --color-stone: #5b5a52;           /* secondary text (≥ 6:1 on parchment) */
   --color-line: #d9cfbd;            /* hairline borders (decorative only) */
   --color-field-border: #948a7a;    /* form control outlines (≥ 3:1, WCAG 1.4.11) */
+  --color-forge: #17110c;           /* warm near-black that matches the brand banner artwork */
+  --color-ember: #d6a76b;           /* warm bronze highlight for text and buttons on forge (≥ 8:1) */
 
   /* Admin palette (neutral, functional) */
   --color-admin-bg: var(--admin-bg);

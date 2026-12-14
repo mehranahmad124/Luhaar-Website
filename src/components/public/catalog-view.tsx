@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { getFilterOptions, getSettings, searchProducts } from "@/lib/data/public";
 import { catalogHref, type CatalogQuery } from "@/lib/catalog";
 import { PRODUCT_SORTS, type CategorySummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AutoSubmitForm } from "@/components/public/auto-submit";
+import { MobileCollapse } from "@/components/public/mobile-collapse";
 import { ProductGrid } from "@/components/public/product-card";
 
 interface Props {
@@ -57,11 +58,9 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
         </nav>
       )}
 
-      <AutoSubmitForm action={basePath} label="Filter products" className="mb-8 border-y border-line py-4">
-        <p className="mb-3 flex items-center gap-2 text-xs font-medium tracking-wide text-stone uppercase md:hidden">
-          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden /> Search, filter &amp; sort
-        </p>
-        <div className="grid grid-cols-2 gap-3 md:flex md:flex-wrap md:items-end">
+      <AutoSubmitForm action={basePath} label="Filter products" className="mb-6 border-y border-line py-2 md:mb-8 md:py-4">
+        <MobileCollapse label="Search, filter & sort" badge={activeFilters.length + (query.query ? 1 : 0)} defaultOpen={hasConstraints}>
+        <div className="grid grid-cols-2 gap-3 pb-2 md:flex md:flex-wrap md:items-end md:pb-0">
             {showSearchBox && (
               <div className="col-span-2 md:w-72">
                 <label htmlFor="catalog-q" className="mb-1 block text-xs font-medium tracking-wide text-stone uppercase">
@@ -101,6 +100,7 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
             Apply
           </button>
         </div>
+        </MobileCollapse>
       </AutoSubmitForm>
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

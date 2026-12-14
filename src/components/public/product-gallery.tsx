@@ -45,7 +45,7 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
   };
 
   return (
-    <div className="lg:sticky lg:top-24">
+    <div className="lg:sticky lg:top-28">
       <div className="relative border border-line bg-soft-white">
         <button type="button" onClick={open} className="group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden" aria-label={`Enlarge image ${index + 1} of ${images.length}`}>
           <Image
