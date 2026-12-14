@@ -135,7 +135,7 @@ export function CategoryEditor({ category, productCount, parents, canWrite, canD
                 <input type="checkbox" checked={v.noindex} onChange={(e) => set("noindex", e.target.checked)} /> Hide from search engines (noindex)
               </label>
             </div>
-            <SerpPreview title={`${v.seo_title || v.name || "Category"} | Forged Lore`} description={v.seo_description || v.description} url={`forgedlore.com › collections › ${v.slug}`} />
+            <SerpPreview title={`${v.seo_title || v.name || "Category"} | Craftvik`} description={v.seo_description || v.description} url={`craftvik.com › collections › ${v.slug}`} />
           </div>
         </Card>
       </fieldset>

@@ -8,7 +8,7 @@ import type {
 
 /** Fallbacks used when a setting row is missing. Only owner-supplied facts appear here. */
 export const DEFAULT_BUSINESS: BusinessSettings = {
-  name: "Forged Lore",
+  name: "Craftvik",
   tagline: "Timeless Craft. Forged by Hand.",
   description:
     "Hand-forged iron knives, jewellery and medieval accessories, made in Sialkot, Pakistan for customers around the world.",
@@ -41,14 +41,14 @@ export const DEFAULT_PREFERENCES: PreferenceSettings = {
   default_sort: "featured",
   maintenance_mode: false,
   maintenance_message: "Our website is being updated. Please check back shortly.",
-  copyright_text: "Forged Lore. All rights reserved.",
+  copyright_text: "Craftvik. All rights reserved.",
   default_share_image_id: null,
   whatsapp_inquiries: false,
 };
 
 export const DEFAULT_SEO: SeoSettings = {
-  title_template: "%s | Forged Lore",
-  default_title: "Forged Lore — Hand-Forged Iron Products from Sialkot, Pakistan",
+  title_template: "%s | Craftvik",
+  default_title: "Craftvik — Hand-Forged Iron Products from Sialkot, Pakistan",
   default_description:
     "Hand-forged knives, iron bracelets, rings, brooches and medieval accessories, crafted in Sialkot, Pakistan. Wholesale, retail and custom forging inquiries welcome.",
   google_site_verification: "",

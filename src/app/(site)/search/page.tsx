@@ -7,7 +7,7 @@ import { PageIntro } from "@/components/public/page-intro";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
-  return buildMetadata({ settings, title: "Search", description: "Search the Forged Lore catalogue.", path: "/search", noindex: true });
+  return buildMetadata({ settings, title: "Search", description: "Search the Craftvik catalogue.", path: "/search", noindex: true });
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<RawSearchParams> }) {

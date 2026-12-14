@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ───────────────────────────────────────────────────────────────────────────
-   Forged Lore design tokens
+   Craftvik design tokens
    Brand colours can be overridden at runtime from Admin → Settings → Branding
    (injected as CSS variables on :root by the public layout).
    ─────────────────────────────────────────────────────────────────────────── */

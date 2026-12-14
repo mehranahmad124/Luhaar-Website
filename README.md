@@ -1,6 +1,6 @@
-# Forged Lore — website and admin portal
+# Craftvik — website and admin portal
 
-Informational catalogue website for **Forged Lore** (hand-forged iron products, Sialkot, Pakistan) with a private administration portal.
+Informational catalogue website for **Craftvik** (hand-forged iron products, Sialkot, Pakistan) with a private administration portal.
 
 **Not e-commerce.** There are no carts, checkout, payments, prices, customer accounts, orders, shipping, stock or discounts. Visitors browse the catalogue and send inquiries.
 

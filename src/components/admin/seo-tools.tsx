@@ -30,7 +30,7 @@ export function SeoSettingsForm({ initial, canWrite }: { initial: SeoSettings; c
           <Field label="Homepage title" htmlFor="seo-dt" error={errors.default_title}>
             <input id="seo-dt" className="admin-input" maxLength={90} value={v.default_title} onChange={(e) => setV({ ...v, default_title: e.target.value })} />
           </Field>
-          <Field label="Title template" htmlFor="seo-tt" error={errors.title_template} help="%s is replaced by each page's title, e.g. “%s | Forged Lore”">
+          <Field label="Title template" htmlFor="seo-tt" error={errors.title_template} help="%s is replaced by each page's title, e.g. “%s | Craftvik”">
             <input id="seo-tt" className="admin-input font-mono" value={v.title_template} onChange={(e) => setV({ ...v, title_template: e.target.value })} />
           </Field>
           <Field label="Default meta description" htmlFor="seo-dd" error={errors.default_description} help={`${v.default_description.length}/170`}>

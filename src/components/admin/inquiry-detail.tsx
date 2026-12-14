@@ -133,7 +133,7 @@ export function InquiryNotes({ id, notes, canWrite }: { id: string; notes: { id:
 
 export function InquiryReply({ id, reference, name }: { id: string; reference: string; name: string }) {
   const [subject, setSubject] = useState(`Re: your inquiry ${reference}`);
-  const [body, setBody] = useState(`Dear ${name},\n\nThank you for contacting Forged Lore.\n\n`);
+  const [body, setBody] = useState(`Dear ${name},\n\nThank you for contacting Craftvik.\n\n`);
   const [pending, start] = useTransition();
   const router = useRouter();
   const send = (external: boolean) =>

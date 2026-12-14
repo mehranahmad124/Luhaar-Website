@@ -13,7 +13,7 @@ Copy `.env.example` to `.env.local` and fill it in:
 
 | Variable | Where it is used | Notes |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | canonical URLs, sitemap, email links | e.g. `https://www.forgedlore.com`, with no trailing slash |
+| `NEXT_PUBLIC_SITE_URL` | canonical URLs, sitemap, email links | e.g. `https://www.craftvik.com`, with no trailing slash |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser and server | safe to expose; access is limited by RLS |
 | `SUPABASE_SERVICE_ROLE_KEY` | **server only** | invitations, inquiry storage, audit log, exports. Never prefix it with `NEXT_PUBLIC_`, and never commit it. |
 | `EMAIL_PROVIDER` | `log` or `resend` | `log` only prints to the server log; nothing is delivered |
@@ -69,8 +69,8 @@ This sends a Supabase invitation. The person opens the link and chooses their ow
 
 ## 6. Email (Resend)
 
-1. Create a Resend account and add your domain (for example `forgedlore.com`). Add the DNS records Resend shows (SPF, DKIM) and wait until the domain is **Verified**.
-2. Set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=…` and `EMAIL_FROM="Forged Lore <inquiries@your-domain>"`.
+1. Create a Resend account and add your domain (for example `craftvik.com`). Add the DNS records Resend shows (SPF, DKIM) and wait until the domain is **Verified**.
+2. Set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY=…` and `EMAIL_FROM="Craftvik <inquiries@your-domain>"`.
 3. In **Admin → Website Settings → Inquiries**, set the address that should receive new-inquiry notifications.
 
 Each email's delivery outcome is recorded (`sent`, `failed`, `not_configured`). The admin dashboard warns when email is not configured or a notification failed. The site never reports an email as sent unless the provider accepted it.

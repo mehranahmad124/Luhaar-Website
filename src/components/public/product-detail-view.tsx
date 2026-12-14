@@ -12,7 +12,7 @@ import { Prose } from "@/components/public/prose";
 /** Product detail layout shared by the public page and the staff preview. */
 export function ProductDetailView({ product, settings, related }: { product: ProductDetail; settings: PublicSettings; related: ProductCard[] }) {
   const whatsapp = settings.preferences.whatsapp_inquiries ? normaliseWhatsApp(settings.business.whatsapp) : null;
-  const whatsappText = encodeURIComponent(`Hello Forged Lore, I would like to ask about ${product.name} (Ref. ${product.sku}): ${absoluteUrl(`/products/${product.slug}`)}`);
+  const whatsappText = encodeURIComponent(`Hello Craftvik, I would like to ask about ${product.name} (Ref. ${product.sku}): ${absoluteUrl(`/products/${product.slug}`)}`);
 
   const details: { title: string; body: string }[] = [
     { title: "Craftsmanship", body: product.craftsmanshipNotes },

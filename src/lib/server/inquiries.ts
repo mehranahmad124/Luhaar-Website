@@ -21,7 +21,7 @@ const DEFAULT_INQUIRY_SETTINGS: InquirySettings = {
   notify_on_new: true,
   send_acknowledgment: false,
   acknowledgment_subject: "We have received your inquiry",
-  acknowledgment_body: "Thank you for contacting Forged Lore. We have received your message and will reply by email.",
+  acknowledgment_body: "Thank you for contacting Craftvik. We have received your message and will reply by email.",
 };
 
 /**

@@ -33,7 +33,7 @@ export default async function Dashboard() {
 
   return (
     <>
-      <PageHeader title={`Welcome${session.profile.full_name ? `, ${session.profile.full_name.split(" ")[0]}` : ""}`} description="Overview of the Forged Lore website." />
+      <PageHeader title={`Welcome${session.profile.full_name ? `, ${session.profile.full_name.split(" ")[0]}` : ""}`} description="Overview of the Craftvik website." />
 
       <div className="mb-6 space-y-3">
         {!isEmailConfigured() && session.can("settings.read") && (

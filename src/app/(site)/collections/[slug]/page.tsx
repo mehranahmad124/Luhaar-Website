@@ -26,7 +26,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   return buildMetadata({
     settings,
     title: category.seoTitle || `${category.name} — Hand-Forged Iron`,
-    description: category.seoDescription || category.description || `Hand-forged ${category.name.toLowerCase()} by Forged Lore, Sialkot, Pakistan.`,
+    description: category.seoDescription || category.description || `Hand-forged ${category.name.toLowerCase()} by Craftvik, Sialkot, Pakistan.`,
     path: `/collections/${category.slug}`,
     image: category.seoImage ?? category.cover,
     noindex: category.noindex || Object.keys(sp).length > 0,

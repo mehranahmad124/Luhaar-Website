@@ -2,7 +2,7 @@
   "name": "forged-lore",
   "version": "1.0.0",
   "private": true,
-  "description": "Forged Lore — premium hand-forged iron catalogue and inquiry platform with admin portal",
+  "description": "Craftvik — premium hand-forged iron catalogue and inquiry platform with admin portal",
   "engines": {
     "node": ">=20.9.0"
   },

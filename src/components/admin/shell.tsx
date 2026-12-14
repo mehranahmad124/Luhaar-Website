@@ -107,7 +107,7 @@ export function AdminShell({ nav, user, children }: { nav: ShellNavItem[]; user:
       <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-admin-border bg-admin-panel transition-[width] duration-200 lg:flex", collapsed ? "w-16" : "w-60")}>
         <div className={cn("flex h-14 items-center border-b border-admin-border px-4", collapsed && "justify-center px-0")}>
           <Link href="/admin" className="font-serif text-lg font-semibold whitespace-nowrap">
-            {collapsed ? "FL" : "Forged Lore"}
+            {collapsed ? "CV" : "Craftvik"}
           </Link>
         </div>
         <nav aria-label="Admin" className="flex-1 overflow-y-auto p-2">
@@ -126,7 +126,7 @@ export function AdminShell({ nav, user, children }: { nav: ShellNavItem[]; user:
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />
           <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-admin-panel shadow-xl">
             <div className="flex h-14 items-center justify-between border-b border-admin-border px-4">
-              <span className="font-serif text-lg font-semibold">Forged Lore</span>
+              <span className="font-serif text-lg font-semibold">Craftvik</span>
               <button type="button" onClick={() => setMobileOpen(false)} className="admin-btn-ghost px-2" aria-label="Close navigation">
                 <X className="h-4 w-4" aria-hidden />
               </button>

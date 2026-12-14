@@ -346,9 +346,9 @@ export function ProductEditor({
               </label>
             </div>
             <SerpPreview
-              title={`${values.seo_title || values.name || "Product name"} | Forged Lore`}
+              title={`${values.seo_title || values.name || "Product name"} | Craftvik`}
               description={values.seo_description || values.short_description}
-              url={`forgedlore.com › products › ${values.slug}`}
+              url={`craftvik.com › products › ${values.slug}`}
             />
           </div>
         </Card>

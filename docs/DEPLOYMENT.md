@@ -11,7 +11,7 @@ Any Node.js 20+ host also works: run `npm ci`, `npm run build` and `npm start`.
 
 ## Domain
 
-1. In Vercel, open **Settings → Domains** and add `forgedlore.com` and `www.forgedlore.com`, choosing one as primary (the other redirects).
+1. In Vercel, open **Settings → Domains** and add `craftvik.com` and `www.craftvik.com`, choosing one as primary (the other redirects).
 2. Add the DNS records Vercel shows at your registrar.
 3. Update `NEXT_PUBLIC_SITE_URL`, the Supabase **Site URL** and the **Redirect URLs** to the final domain, then redeploy.
 

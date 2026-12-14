@@ -12,7 +12,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   return buildMetadata({
     settings,
     title: "Hand-Forged Iron Collections",
-    description: "Browse Forged Lore's collections of hand-forged knives, iron bracelets, rings, brooches, pendants and Viking- and medieval-inspired accessories.",
+    description: "Browse Craftvik's collections of hand-forged knives, iron bracelets, rings, brooches, pendants and Viking- and medieval-inspired accessories.",
     path: "/collections",
     noindex: filtered,
   });

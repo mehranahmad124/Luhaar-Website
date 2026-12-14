@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { Toaster } from "@/components/admin/toast";
 
 export const metadata: Metadata = {
-  title: { default: "Admin | Forged Lore", template: "%s | Forged Lore Admin" },
+  title: { default: "Admin | Craftvik", template: "%s | Craftvik Admin" },
   robots: { index: false, follow: false, nocache: true },
 };
 

@@ -2,7 +2,7 @@ export function AuthCard({ title, description, children }: { title: string; desc
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-12">
       <div className="w-full max-w-sm">
-        <p className="mb-6 text-center font-serif text-2xl font-semibold tracking-wide">Forged Lore</p>
+        <p className="mb-6 text-center font-serif text-2xl font-semibold tracking-wide">Craftvik</p>
         <div className="admin-card p-6 shadow-sm">
           <h1 className="text-lg font-semibold">{title}</h1>
           {description && <p className="mt-1 text-sm text-admin-muted">{description}</p>}

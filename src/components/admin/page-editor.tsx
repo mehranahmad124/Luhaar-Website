@@ -206,7 +206,7 @@ export function PageEditor({ page, canWrite, canDelete }: { page: EditorPage | n
                 <input type="checkbox" checked={v.show_in_sitemap} onChange={(e) => set("show_in_sitemap", e.target.checked)} /> Include in sitemap
               </label>
             </div>
-            <SerpPreview title={`${v.seo_title || v.title || "Page"} | Forged Lore`} description={v.seo_description || v.excerpt} url={`forgedlore.com${path === "/" ? "" : path.replace(/\//g, " › ")}`} />
+            <SerpPreview title={`${v.seo_title || v.title || "Page"} | Craftvik`} description={v.seo_description || v.excerpt} url={`craftvik.com${path === "/" ? "" : path.replace(/\//g, " › ")}`} />
           </div>
         </Card>
       </fieldset>

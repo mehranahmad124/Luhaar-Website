@@ -35,7 +35,7 @@ export async function HomepageView({ sections }: { sections: HomepageSection[] }
 
   return (
     <>
-      {!hasHero && <h1 className="sr-only">Forged Lore — hand-forged iron products</h1>}
+      {!hasHero && <h1 className="sr-only">Craftvik — hand-forged iron products</h1>}
       {sections.map((section) => {
         switch (section.type) {
           case "hero":

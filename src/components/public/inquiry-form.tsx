@@ -239,7 +239,7 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
             className="h-6 w-6 shrink-0 accent-[var(--color-iron)]"
           />
           <span>
-            I agree that Forged Lore may use these details to reply to my inquiry, as described in the{" "}
+            I agree that Craftvik may use these details to reply to my inquiry, as described in the{" "}
             <Link href="/privacy-policy" className="link-underline" target="_blank">
               privacy policy
             </Link>

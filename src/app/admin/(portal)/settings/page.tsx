@@ -5,6 +5,7 @@ import { isEmailConfigured } from "@/lib/email";
 import type { InquirySettings } from "@/lib/types";
 import { PageHeader } from "@/components/admin/ui";
 import { SettingsForms } from "@/components/admin/settings-forms";
+import { ReplaceSiteText } from "@/components/admin/replace-text";
 
 export const metadata = { title: "Website settings" };
 
@@ -13,7 +14,7 @@ const DEFAULT_INQUIRY: InquirySettings = {
   notify_on_new: true,
   send_acknowledgment: false,
   acknowledgment_subject: "We have received your inquiry",
-  acknowledgment_body: "Thank you for contacting Forged Lore. We have received your message and will reply by email.",
+  acknowledgment_body: "Thank you for contacting Craftvik. We have received your message and will reply by email.",
 };
 
 export default async function SettingsPage() {
@@ -38,6 +39,11 @@ export default async function SettingsPage() {
         emailConfigured={isEmailConfigured()}
         canWrite={session.can("settings.write")}
       />
+      {session.can("settings.write") && (
+        <div className="mt-6">
+          <ReplaceSiteText />
+        </div>
+      )}
     </>
   );
 }

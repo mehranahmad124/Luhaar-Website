@@ -7,7 +7,7 @@ import type { PublicSource } from "@/lib/data/source";
  * PREVIEW CONTENT — used only when Supabase is not configured and
  * FORGED_LORE_PREVIEW_CONTENT=true. Every product and image here is a clearly
  * labelled placeholder so the design can be reviewed and tested end-to-end.
- * Nothing in this file is presented as a real Forged Lore product.
+ * Nothing in this file is presented as a real Craftvik product.
  */
 
 const img = (id: string, file: string, alt: string, w = 1200, h = 1500): MediaImage => ({
@@ -136,13 +136,13 @@ const page = (systemKey: string, title: string, slug: string, excerpt: string, s
 
 const pages: PublicPage[] = [
   page("about", "About Us", "about", "Hand-forged iron from Sialkot, Pakistan, made for customers around the world.", [
-    section("Who we are", "Forged Lore is a maker of hand-forged iron products based in Sialkot, Pakistan. We produce knives, bracelets, rings, brooches, pendants and other medieval-inspired accessories."),
+    section("Who we are", "Craftvik is a maker of hand-forged iron products based in Sialkot, Pakistan. We produce knives, bracelets, rings, brooches, pendants and other medieval-inspired accessories."),
     section("Our philosophy", "We believe an object made by hand should show it. The small variations left by the hammer are part of each piece's character, and we keep them."),
     section("Traditional craftsmanship", "Our work follows the traditional sequence of the forge: heating, shaping at the anvil, finishing and inspection."),
     section("What we make", "Our range covers hand-forged knives, iron jewellery, brooches and fibulae, pendants and amulets, and Viking- and medieval-inspired accessories, as well as custom pieces made to a brief."),
     section("Working with international customers", "We work with importers, wholesalers, retailers, distributors, reenactment groups, collectors and individual customers. Every inquiry is answered personally by email."),
   ]),
-  page("craftsmanship", "Our Craftsmanship", "craftsmanship", "How a Forged Lore piece is made, from raw material to final inspection.", [
+  page("craftsmanship", "Our Craftsmanship", "craftsmanship", "How a Craftvik piece is made, from raw material to final inspection.", [
     section("Material selection", "Each piece starts with choosing iron or steel suited to what it will become."),
     section("Traditional forging", "The metal is heated in the forge until it can be worked, then drawn out and formed with hammer and anvil."),
     section("Shaping", "Twists, curves, terminals and details are shaped by hand, one heat at a time."),
@@ -164,7 +164,7 @@ const pages: PublicPage[] = [
     section("Why does my piece look slightly different from the photograph?", "Every piece is forged by hand, so small variations in shape, texture and tone are expected."),
     section("How should I care for forged iron?", "Keep it dry, wipe it after use and apply a thin layer of oil or wax occasionally to protect the surface from rust."),
   ]),
-  page("privacy_policy", "Privacy Policy", "privacy-policy", "How Forged Lore collects and uses information submitted through this website.", [],
+  page("privacy_policy", "Privacy Policy", "privacy-policy", "How Craftvik collects and uses information submitted through this website.", [],
     "## Information we collect\n\nWhen you send an inquiry we collect the details you enter in the form.\n\n## How we use it\n\nWe use inquiry details only to reply to you.\n\n*Preview content. The full policy is managed in the admin portal.*"),
 ];
 
@@ -177,9 +177,9 @@ const homepage: HomepageSection[] = [
     desktop_media_id: "hero-desktop", mobile_media_id: "hero-mobile" } },
   { id: "h2", type: "collections", position: 20, is_enabled: true, content: { heading: "The Collections", intro: "Explore our hand-forged iron, piece by piece.", category_ids: [] } },
   { id: "h3", type: "introduction", position: 30, is_enabled: true, content: {
-    eyebrow: "Forged Lore", heading: "Made at the anvil, not on a production line",
-    body: "Forged Lore makes iron pieces by hand in Sialkot, Pakistan. Each knife, bracelet, ring and brooch is heated, shaped and finished individually, so no two are exactly alike. We take our inspiration from medieval and Norse forms, and we make them to be worn, carried and used.",
-    media_id: "intro-img", link_label: "About Forged Lore", link_href: "/about" } },
+    eyebrow: "Craftvik", heading: "Made at the anvil, not on a production line",
+    body: "Craftvik makes iron pieces by hand in Sialkot, Pakistan. Each knife, bracelet, ring and brooch is heated, shaped and finished individually, so no two are exactly alike. We take our inspiration from medieval and Norse forms, and we make them to be worn, carried and used.",
+    media_id: "intro-img", link_label: "About Craftvik", link_href: "/about" } },
   { id: "h4", type: "featured_products", position: 40, is_enabled: true, content: { heading: "Featured Pieces", intro: "", product_ids: [], limit: 8 } },
   { id: "h5", type: "craftsmanship", position: 50, is_enabled: true, content: {
     heading: "Our Craftsmanship", intro: "Every piece passes through the same patient sequence of work.",
