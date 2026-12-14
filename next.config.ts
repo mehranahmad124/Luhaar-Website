@@ -21,6 +21,10 @@ if (siteUrl) publicEnvDefaults.NEXT_PUBLIC_SITE_URL = siteUrl;
 
 const supabaseHost = supabaseUrl ? new URL(supabaseUrl).hostname : undefined;
 
+/** Cloudinary cloud name (server-only variable, read at build time) so next/image only serves this account. */
+const cloudinaryCloud =
+  /@([a-z0-9_-]+)\/?$/i.exec(process.env.CLOUDINARY_URL?.trim() ?? "")?.[1] || process.env.CLOUDINARY_CLOUD_NAME?.trim() || undefined;
+
 /**
  * Content Security Policy.
  * Statically rendered pages cannot carry per-request nonces, so inline scripts that
@@ -30,11 +34,11 @@ const supabaseHost = supabaseUrl ? new URL(supabaseUrl).hostname : undefined;
  */
 const csp = [
   "default-src 'self'",
-  `img-src 'self' data: blob: https://*.google-analytics.com https://www.googletagmanager.com${supabaseHost ? ` https://${supabaseHost}` : ""}`,
+  `img-src 'self' data: blob: https://res.cloudinary.com https://*.google-analytics.com https://www.googletagmanager.com${supabaseHost ? ` https://${supabaseHost}` : ""}`,
   "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
-  `connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${supabaseHost ? ` https://${supabaseHost} wss://${supabaseHost}` : ""}`,
+  `connect-src 'self' https://api.cloudinary.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${supabaseHost ? ` https://${supabaseHost} wss://${supabaseHost}` : ""}`,
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -60,9 +64,10 @@ const nextConfig: NextConfig = {
     deviceSizes: [360, 480, 640, 768, 1024, 1280, 1536, 1920, 2560],
     imageSizes: [64, 128, 256, 384],
     minimumCacheTTL: 60 * 60 * 24 * 30,
-    remotePatterns: supabaseHost
-      ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }]
-      : [],
+    remotePatterns: [
+      ...(supabaseHost ? [{ protocol: "https" as const, hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }] : []),
+      { protocol: "https" as const, hostname: "res.cloudinary.com", pathname: cloudinaryCloud ? `/${cloudinaryCloud}/image/upload/**` : "/**" },
+    ],
   },
   // Render <title>/<meta> inside <head> for every client instead of streaming them into
   // the body: crawlers, link-preview bots and audits that do not run JavaScript read the head.

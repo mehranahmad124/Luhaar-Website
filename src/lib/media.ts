@@ -8,10 +8,32 @@ export const INQUIRY_BUCKET = "inquiry-files";
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"] as const;
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 
-/** Resolve a stored media path to a URL. Paths starting with "/" are bundled static files. */
+const CLOUDINARY_DELIVERY = /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//;
+
+/** Images stored on Cloudinary keep their full delivery URL as the path. */
+export function isCloudinaryPath(path: string): boolean {
+  return CLOUDINARY_DELIVERY.test(path);
+}
+
+/** Inserts a Cloudinary transformation, e.g. "c_limit,w_480,f_auto,q_auto". */
+export function cloudinaryTransform(url: string, transformation: string): string {
+  return url.replace("/image/upload/", `/image/upload/${transformation}/`);
+}
+
+/**
+ * Resolve a stored media path to a URL. Paths starting with "/" are bundled static files,
+ * full URLs are Cloudinary images, anything else is a file in the Supabase "media" bucket.
+ */
 export function mediaUrl(path: string): string {
-  if (path.startsWith("/")) return path;
+  if (path.startsWith("/") || isCloudinaryPath(path)) return path;
   return `${publicEnv.supabaseUrl}/storage/v1/object/public/${PUBLIC_MEDIA_BUCKET}/${path}`;
+}
+
+/** Small preview (~480 px wide) for admin lists and pickers. */
+export function mediaThumbUrl(path: string): string {
+  if (isCloudinaryPath(path)) return cloudinaryTransform(path, "c_limit,w_480,f_auto,q_auto");
+  if (path.startsWith("/")) return path;
+  return mediaUrl(path.replace(/\.webp$/, "-thumb.webp"));
 }
 
 export function objectPosition(image: Pick<MediaImage, "focalX" | "focalY">): string {

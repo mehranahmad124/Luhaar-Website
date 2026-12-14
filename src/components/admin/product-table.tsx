@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Copy, Eye, Loader2, Star } from "lucide-react";
 import { duplicateProduct, setProductFlags, setProductStatus, trashProducts } from "@/lib/admin/actions/products";
-import { mediaUrl } from "@/lib/media";
+import { mediaThumbUrl } from "@/lib/media";
 import { formatDateTime } from "@/lib/utils";
 import { EmptyState, StatusBadge } from "@/components/admin/ui";
 import { ConfirmButton } from "@/components/admin/client-ui";
@@ -140,7 +140,7 @@ export function ProductTable({ rows, canPublish, canDelete, canWrite }: { rows: 
                 <td>
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 shrink-0 overflow-hidden rounded bg-admin-hover">
-                      {r.thumb && <img src={mediaUrl(r.thumb.replace(/\.webp$/, "-thumb.webp"))} alt="" className="h-full w-full object-cover" loading="lazy" />}
+                      {r.thumb && <img src={mediaThumbUrl(r.thumb)} alt="" className="h-full w-full object-cover" loading="lazy" />}
                     </div>
                     <div className="min-w-0">
                       <Link href={`/admin/products/${r.id}`} className="font-medium hover:underline">

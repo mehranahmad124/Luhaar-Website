@@ -2,14 +2,14 @@
 
 /* eslint-disable @next/next/no-img-element -- admin thumbnails use plain <img> to avoid image-optimiser quota */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ImagePlus, Loader2, Search, UploadCloud, X } from "lucide-react";
-import { createUploadTarget, finalizeUpload, listMedia, type MediaAsset } from "@/lib/admin/actions/media";
-import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, mediaUrl } from "@/lib/media";
+import { Check, ImagePlus, Link2, Loader2, Search, UploadCloud, X } from "lucide-react";
+import { createUploadTarget, finalizeCloudinaryUpload, finalizeUpload, importImageFromUrl, listMedia, type MediaAsset } from "@/lib/admin/actions/media";
+import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, mediaThumbUrl } from "@/lib/media";
 import { cn, formatBytes } from "@/lib/utils";
 import { toast } from "@/components/admin/toast";
 
 export function thumbUrl(asset: Pick<MediaAsset, "path">): string {
-  return mediaUrl(asset.path.replace(/\.webp$/, "-thumb.webp"));
+  return mediaThumbUrl(asset.path);
 }
 
 interface UploadItem {
@@ -20,30 +20,103 @@ interface UploadItem {
   error?: string;
 }
 
-function putWithProgress(url: string, file: File, onProgress: (p: number) => void): Promise<void> {
+function sendWithProgress(method: "PUT" | "POST", url: string, body: XMLHttpRequestBodyInit, headers: Record<string, string>, onProgress: (p: number) => void): Promise<string> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("Content-Type", file.type);
-    xhr.setRequestHeader("x-upsert", "false");
+    xhr.open(method, url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(xhr.responseText);
+      let detail = "";
+      try {
+        detail = (JSON.parse(xhr.responseText) as { error?: { message?: string } }).error?.message ?? "";
+      } catch {}
+      reject(new Error(detail || `Upload failed (${xhr.status})`));
+    };
     xhr.onerror = () => reject(new Error("Network error during upload"));
-    xhr.send(file);
+    xhr.send(body);
   });
 }
 
-/** Uploads one file: signed URL → direct upload of the original → server-side optimisation. */
+type ImageType = (typeof ACCEPTED_IMAGE_TYPES)[number];
+
+/**
+ * Uploads one file straight from the browser to storage, then records it.
+ * Cloudinary when configured on the server, otherwise Supabase Storage + server-side optimisation.
+ */
 export async function uploadImage(file: File, opts: { folder?: string; replaceId?: string; onProgress?: (p: number) => void; onProcessing?: () => void }): Promise<MediaAsset> {
   if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) throw new Error(`${file.name}: use JPG, PNG, WebP or AVIF`);
   if (file.size > MAX_IMAGE_BYTES) throw new Error(`${file.name}: larger than 25 MB`);
-  const target = await createUploadTarget({ filename: file.name, type: file.type as (typeof ACCEPTED_IMAGE_TYPES)[number], size: file.size });
+  const target = await createUploadTarget({ filename: file.name, type: file.type as ImageType, size: file.size });
   if (!target.ok || !target.data) throw new Error(target.ok ? "Upload failed" : target.error);
-  await putWithProgress(target.data.url, file, opts.onProgress ?? (() => {}));
-  opts.onProcessing?.();
-  const result = await finalizeUpload({ originalPath: target.data.path, filename: file.name, type: file.type as (typeof ACCEPTED_IMAGE_TYPES)[number], folder: opts.folder ?? "general", replaceId: opts.replaceId });
+  const onProgress = opts.onProgress ?? (() => {});
+  const folder = opts.folder ?? "general";
+
+  let result;
+  if (target.data.provider === "cloudinary") {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(target.data.fields)) form.append(k, v);
+    form.append("file", file);
+    const response = JSON.parse(await sendWithProgress("POST", target.data.url, form, {}, onProgress)) as { public_id: string; version: number; signature: string };
+    opts.onProcessing?.();
+    result = await finalizeCloudinaryUpload({ publicId: response.public_id, version: response.version, signature: response.signature, filename: file.name, folder, replaceId: opts.replaceId });
+  } else {
+    await sendWithProgress("PUT", target.data.url, file, { "Content-Type": file.type, "x-upsert": "false" }, onProgress);
+    opts.onProcessing?.();
+    result = await finalizeUpload({ originalPath: target.data.path, filename: file.name, type: file.type as ImageType, folder, replaceId: opts.replaceId });
+  }
   if (!result.ok || !result.data) throw new Error(result.ok ? "Processing failed" : result.error);
   return result.data;
+}
+
+/** Adds an image by its web address: the image is copied to Cloudinary on the server, nothing is uploaded from this computer. */
+export function UrlImporter({ folder = "general", replaceId, onAdded }: { folder?: string; replaceId?: string; onAdded?: (asset: MediaAsset) => void }) {
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const value = url.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    const result = await importImageFromUrl({ url: value, folder, replaceId });
+    setBusy(false);
+    if (!result.ok || !result.data) {
+      toast.error(result.ok ? "Could not add that image" : result.error);
+      return;
+    }
+    toast.success(result.message ?? "Image added");
+    setUrl("");
+    onAdded?.(result.data);
+  };
+
+  // Not a <form>: this is rendered inside editor forms (nested forms are invalid HTML).
+  return (
+    <div className="flex gap-2">
+      <div className="relative flex-1">
+        <Link2 className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-admin-muted" aria-hidden />
+        <input
+          type="url"
+          inputMode="url"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            void submit();
+          }}
+          placeholder="https://… paste an image address"
+          aria-label="Image address (URL)"
+          className="admin-input pl-8"
+          disabled={busy}
+        />
+      </div>
+      <button type="button" className="admin-btn-secondary shrink-0" onClick={() => void submit()} disabled={busy || !url.trim()}>
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+        {replaceId ? "Replace from URL" : "Add from URL"}
+      </button>
+    </div>
+  );
 }
 
 /** Drag-and-drop multi-file uploader with per-file progress. */
@@ -94,7 +167,7 @@ export function MediaUploader({ folder = "general", onUploaded, compact }: { fol
       >
         <UploadCloud className="h-7 w-7 text-admin-muted" aria-hidden />
         <p className="mt-2 text-sm font-medium">Drag photographs here</p>
-        <p className="text-xs text-admin-muted">JPG, PNG, WebP or AVIF · up to 25 MB each · originals are preserved</p>
+        <p className="text-xs text-admin-muted">JPG, PNG, WebP or AVIF · up to 25 MB each · or paste an image address below</p>
         <button type="button" className="admin-btn-secondary mt-3" onClick={() => inputRef.current?.click()}>
           <ImagePlus className="h-4 w-4" aria-hidden /> Choose files
         </button>
@@ -110,6 +183,9 @@ export function MediaUploader({ folder = "general", onUploaded, compact }: { fol
             e.target.value = "";
           }}
         />
+      </div>
+      <div className="mt-3">
+        <UrlImporter folder={folder} onAdded={onUploaded} />
       </div>
       {items.length > 0 && (
         <ul className="mt-3 space-y-1.5" aria-live="polite">

@@ -3,8 +3,20 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { audit, dbError, refreshPublic, runAction, UserError, type ActionResult } from "@/lib/admin/core";
+import type { StaffSession } from "@/lib/auth/session";
 import { TAGS } from "@/lib/cache-tags";
-import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, ORIGINALS_BUCKET, PUBLIC_MEDIA_BUCKET } from "@/lib/media";
+import { ACCEPTED_IMAGE_TYPES, cloudinaryTransform, MAX_IMAGE_BYTES, ORIGINALS_BUCKET, PUBLIC_MEDIA_BUCKET } from "@/lib/media";
+import {
+  CLOUDINARY_FOLDER,
+  CLOUDINARY_REF_PREFIX,
+  cloudinaryConfig,
+  destroyResource,
+  getResource,
+  signedUploadFields,
+  uploadFromUrl,
+  verifyUploadSignature,
+  type CloudinaryResource,
+} from "@/lib/server/cloudinary";
 import { processImage } from "@/lib/server/images";
 import { createServiceClient } from "@/lib/supabase/server";
 import { safeFilename } from "@/lib/validation/inquiry";
@@ -36,15 +48,178 @@ const targetSchema = z.object({
   size: z.number().int().positive().max(MAX_IMAGE_BYTES, "Images must be 25 MB or smaller"),
 });
 
-/** Step 1: a short-lived signed URL so the browser uploads the ORIGINAL straight to private storage. */
-export async function createUploadTarget(input: z.input<typeof targetSchema>): Promise<ActionResult<{ path: string; url: string }>> {
-  return runAction("media.write", async () => {
+export type UploadTarget =
+  | { provider: "supabase"; path: string; url: string }
+  | { provider: "cloudinary"; url: string; fields: Record<string, string> };
+
+/**
+ * Step 1: where the browser should send the ORIGINAL file.
+ * Cloudinary (when configured): signed fields for a direct upload to Cloudinary.
+ * Otherwise: a short-lived signed URL for the private Supabase originals bucket.
+ */
+export async function createUploadTarget(input: z.input<typeof targetSchema>): Promise<ActionResult<UploadTarget>> {
+  return runAction<UploadTarget>("media.write", async () => {
     const file = targetSchema.parse(input);
+    const cloud = cloudinaryConfig();
+    if (cloud) return { ok: true, data: { provider: "cloudinary", ...signedUploadFields(cloud) } };
     const ext = file.type.split("/")[1]!.replace("jpeg", "jpg");
     const path = `${new Date().toISOString().slice(0, 7)}/${randomUUID()}.${ext}`;
     const { data, error } = await createServiceClient().storage.from(ORIGINALS_BUCKET).createSignedUploadUrl(path);
     if (error || !data) throw new UserError("Could not prepare the upload. Check the storage configuration.");
-    return { ok: true, data: { path, url: data.signedUrl } };
+    return { ok: true, data: { provider: "supabase", path, url: data.signedUrl } };
+  });
+}
+
+interface StoredFile {
+  path: string;
+  original_path: string | null;
+  mime_type: string;
+  original_mime_type: string;
+  width: number;
+  height: number;
+  size_bytes: number;
+  original_size_bytes: number;
+  variants: { width: number; path: string }[];
+}
+
+/** Deletes the stored files of a media row, wherever they live. */
+async function removeStoredFiles(row: { path: string; original_path: string | null; variants: unknown }) {
+  if (row.original_path?.startsWith(CLOUDINARY_REF_PREFIX)) {
+    const cloud = cloudinaryConfig();
+    if (cloud) await destroyResource(cloud, row.original_path.slice(CLOUDINARY_REF_PREFIX.length));
+    return;
+  }
+  const service = createServiceClient();
+  const variants = ((row.variants as { path: string }[]) ?? []).map((v) => v.path);
+  await service.storage.from(PUBLIC_MEDIA_BUCKET).remove([row.path, ...variants]);
+  if (row.original_path) await service.storage.from(ORIGINALS_BUCKET).remove([row.original_path]);
+}
+
+/** Creates (or replaces) the media row for a stored file. */
+async function saveMediaRecord(
+  session: StaffSession,
+  record: StoredFile,
+  meta: { filename: string; folder: string; alt: string; replaceId?: string; source?: string },
+): Promise<ActionResult<MediaAsset>> {
+  if (meta.replaceId) {
+    // Replacement keeps the same media id, so every product/page using it updates automatically.
+    const { data: old } = await session.db.from("media_assets").select("path, original_path, variants").eq("id", meta.replaceId).single();
+    const { data: row, error } = await session.db.from("media_assets").update({ ...record, filename: safeFilename(meta.filename) }).eq("id", meta.replaceId).select(MEDIA_COLUMNS).single();
+    if (error || !row) dbError(error, "Replacing image");
+    if (old) await removeStoredFiles(old as { path: string; original_path: string | null; variants: unknown });
+    await audit(session, "media.replace", "media", meta.replaceId, { filename: meta.filename, ...(meta.source && { source: meta.source }) });
+    refreshPublic([TAGS.media, TAGS.products, TAGS.categories, TAGS.pages, TAGS.homepage, TAGS.settings], ["/"]);
+    return { ok: true, message: "Image replaced", data: row as MediaAsset };
+  }
+
+  const { data: row, error } = await session.db
+    .from("media_assets")
+    .insert({ ...record, filename: safeFilename(meta.filename), title: meta.filename.replace(/\.\w+$/, ""), alt_text: meta.alt, folder: meta.folder, created_by: session.user.id })
+    .select(MEDIA_COLUMNS)
+    .single();
+  if (error || !row) dbError(error, "Saving image");
+  await audit(session, "media.upload", "media", row.id as string, { filename: meta.filename, folder: meta.folder, ...(meta.source && { source: meta.source }) });
+  return { ok: true, message: `${meta.filename} added`, data: row as MediaAsset };
+}
+
+const CLOUDINARY_MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif" };
+
+/** Checks a Cloudinary image against the library rules and maps it to a media row; removes it if it fails. */
+async function cloudinaryRecord(cloud: NonNullable<ReturnType<typeof cloudinaryConfig>>, resource: CloudinaryResource): Promise<StoredFile> {
+  const mime = CLOUDINARY_MIME[resource.format?.toLowerCase()];
+  const problem = !mime
+    ? "Use JPG, PNG, WebP or AVIF images."
+    : resource.bytes > MAX_IMAGE_BYTES
+      ? "Images must be 25 MB or smaller."
+      : !resource.width || !resource.height
+        ? "That file is not a readable image."
+        : null;
+  if (problem) {
+    await destroyResource(cloud, resource.public_id);
+    throw new UserError(problem);
+  }
+  return {
+    path: resource.secure_url,
+    original_path: `${CLOUDINARY_REF_PREFIX}${resource.public_id}`,
+    mime_type: mime!,
+    original_mime_type: mime!,
+    width: resource.width,
+    height: resource.height,
+    size_bytes: resource.bytes,
+    original_size_bytes: resource.bytes,
+    variants: [],
+  };
+}
+
+const cloudinaryFinalizeSchema = z.object({
+  publicId: z.string().min(1).max(300).regex(/^[\w/.-]+$/),
+  version: z.coerce.number().int().positive(),
+  signature: z.string().regex(/^[0-9a-f]{40}$/),
+  filename: z.string().min(1).max(200),
+  folder: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,40}$/).default("general"),
+  alt: z.string().trim().max(300).default(""),
+  replaceId: z.string().uuid().optional(),
+});
+
+/** Step 2 (Cloudinary): verify the browser's upload really came from Cloudinary, then record it. */
+export async function finalizeCloudinaryUpload(input: z.input<typeof cloudinaryFinalizeSchema>): Promise<ActionResult<MediaAsset>> {
+  return runAction("media.write", async (session) => {
+    const data = cloudinaryFinalizeSchema.parse(input);
+    const cloud = cloudinaryConfig();
+    if (!cloud) throw new UserError("Cloudinary is not configured.");
+    if (!verifyUploadSignature(data.publicId, data.version, data.signature, cloud.apiSecret) || !data.publicId.startsWith(`${CLOUDINARY_FOLDER}/`)) {
+      throw new UserError("The upload could not be verified. Please try again.");
+    }
+    let resource: CloudinaryResource;
+    try {
+      resource = await getResource(cloud, data.publicId);
+    } catch {
+      throw new UserError("The upload could not be found on Cloudinary. Please try again.");
+    }
+    const record = await cloudinaryRecord(cloud, resource);
+    return saveMediaRecord(session, record, { filename: data.filename, folder: data.folder, alt: data.alt, replaceId: data.replaceId });
+  });
+}
+
+const urlImportSchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .max(2000)
+    .url("Enter a full image address starting with https://")
+    .refine((u) => /^https?:$/.test(new URL(u).protocol), "Only http and https links can be imported"),
+  folder: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,40}$/).default("general"),
+  alt: z.string().trim().max(300).default(""),
+  replaceId: z.string().uuid().optional(),
+});
+
+function filenameFromUrl(url: string, format: string): string {
+  const last = decodeURIComponent(new URL(url).pathname.split("/").filter(Boolean).pop() ?? "");
+  const stem = last.replace(/\.\w{2,5}$/, "").slice(0, 80) || "image";
+  return `${stem}.${format === "jpeg" ? "jpg" : format}`;
+}
+
+/** Adds an image from a web address: Cloudinary downloads it directly, nothing is uploaded from this computer. */
+export async function importImageFromUrl(input: z.input<typeof urlImportSchema>): Promise<ActionResult<MediaAsset>> {
+  return runAction("media.write", async (session) => {
+    const data = urlImportSchema.parse(input);
+    const cloud = cloudinaryConfig();
+    if (!cloud) throw new UserError("Adding images from a URL needs Cloudinary. Add CLOUDINARY_URL to the site settings first.");
+    let resource: CloudinaryResource;
+    try {
+      resource = await uploadFromUrl(cloud, data.url);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "";
+      throw new UserError(`Could not add that image${reason ? `: ${reason}` : ""}. Check that the link opens the image itself (JPG, PNG, WebP or AVIF).`);
+    }
+    const record = await cloudinaryRecord(cloud, resource);
+    return saveMediaRecord(session, record, {
+      filename: filenameFromUrl(data.url, resource.format),
+      folder: data.folder,
+      alt: data.alt,
+      replaceId: data.replaceId,
+      source: data.url,
+    });
   });
 }
 
@@ -84,7 +259,7 @@ export async function finalizeUpload(input: z.input<typeof finalizeSchema>): Pro
     ]);
     if (uploads.some((u) => u.error)) throw new UserError("Could not store the optimised image.");
 
-    const record = {
+    const record: StoredFile = {
       path: displayPath,
       original_path: data.originalPath,
       mime_type: "image/webp",
@@ -95,30 +270,7 @@ export async function finalizeUpload(input: z.input<typeof finalizeSchema>): Pro
       original_size_bytes: original.length,
       variants: [{ width: 480, path: thumbPath }],
     };
-
-    if (data.replaceId) {
-      // Replacement keeps the same media id, so every product/page using it updates automatically.
-      const { data: old } = await session.db.from("media_assets").select("path, original_path, variants").eq("id", data.replaceId).single();
-      const { data: row, error } = await session.db.from("media_assets").update({ ...record, filename: safeFilename(data.filename) }).eq("id", data.replaceId).select(MEDIA_COLUMNS).single();
-      if (error || !row) dbError(error, "Replacing image");
-      if (old) {
-        const oldVariants = ((old.variants as { path: string }[]) ?? []).map((v) => v.path);
-        await service.storage.from(PUBLIC_MEDIA_BUCKET).remove([old.path as string, ...oldVariants]);
-        if (old.original_path) await service.storage.from(ORIGINALS_BUCKET).remove([old.original_path as string]);
-      }
-      await audit(session, "media.replace", "media", data.replaceId, { filename: data.filename });
-      refreshPublic([TAGS.media, TAGS.products, TAGS.categories, TAGS.pages, TAGS.homepage, TAGS.settings], ["/"]);
-      return { ok: true, message: "Image replaced", data: row as MediaAsset };
-    }
-
-    const { data: row, error } = await session.db
-      .from("media_assets")
-      .insert({ ...record, filename: safeFilename(data.filename), title: data.filename.replace(/\.\w+$/, ""), alt_text: data.alt, folder: data.folder, created_by: session.user.id })
-      .select(MEDIA_COLUMNS)
-      .single();
-    if (error || !row) dbError(error, "Saving image");
-    await audit(session, "media.upload", "media", row.id as string, { filename: data.filename, folder: data.folder });
-    return { ok: true, message: `${data.filename} uploaded`, data: row as MediaAsset };
+    return saveMediaRecord(session, record, { filename: data.filename, folder: data.folder, alt: data.alt, replaceId: data.replaceId });
   });
 }
 
@@ -191,10 +343,7 @@ export async function purgeMedia(id: string): Promise<ActionResult> {
     const mediaId = z.string().uuid().parse(id);
     const { data: row } = await session.db.from("media_assets").select("path, original_path, variants, deleted_at").eq("id", mediaId).single();
     if (!row?.deleted_at) throw new UserError("Only images in the trash can be deleted permanently.");
-    const service = createServiceClient();
-    const variants = ((row.variants as { path: string }[]) ?? []).map((v) => v.path);
-    await service.storage.from(PUBLIC_MEDIA_BUCKET).remove([row.path as string, ...variants]);
-    if (row.original_path) await service.storage.from(ORIGINALS_BUCKET).remove([row.original_path as string]);
+    await removeStoredFiles(row as { path: string; original_path: string | null; variants: unknown });
     const { error } = await session.db.from("media_assets").delete().eq("id", mediaId);
     if (error) dbError(error, "Deleting image");
     await audit(session, "media.purge", "media", mediaId);
@@ -219,8 +368,10 @@ export async function listMedia(params: { q?: string; folder?: string; page?: nu
 
 export async function getOriginalUrl(id: string): Promise<ActionResult<string>> {
   return runAction("media.read", async (session) => {
-    const { data: row } = await session.db.from("media_assets").select("original_path").eq("id", z.string().uuid().parse(id)).single();
+    const { data: row } = await session.db.from("media_assets").select("path, original_path").eq("id", z.string().uuid().parse(id)).single();
     if (!row?.original_path) throw new UserError("No original file is stored for this image.");
+    // Cloudinary keeps the original; fl_attachment makes the browser download it.
+    if ((row.original_path as string).startsWith(CLOUDINARY_REF_PREFIX)) return { ok: true, data: cloudinaryTransform(row.path as string, "fl_attachment") };
     const { data, error } = await session.db.storage.from(ORIGINALS_BUCKET).createSignedUrl(row.original_path as string, 300, { download: true });
     if (error || !data) throw new UserError("Could not create a download link.");
     return { ok: true, data: data.signedUrl };

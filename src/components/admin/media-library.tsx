@@ -9,7 +9,7 @@ import { mediaUrl } from "@/lib/media";
 import { cn, formatBytes, formatDate } from "@/lib/utils";
 import { Badge, EmptyState, Field } from "@/components/admin/ui";
 import { ConfirmButton } from "@/components/admin/client-ui";
-import { MediaUploader, thumbUrl, uploadImage } from "@/components/admin/media";
+import { MediaUploader, thumbUrl, uploadImage, UrlImporter } from "@/components/admin/media";
 import { toast } from "@/components/admin/toast";
 
 type Usage = { resource_type: string; resource_id: string | null; label: string; is_public: boolean };
@@ -111,7 +111,7 @@ function MediaDetails({ asset, folders, canWrite, canDelete, onClose }: { asset:
             {asset.width} × {asset.height}px
           </dd>
           <dt className="text-admin-muted">Website copy</dt>
-          <dd>{formatBytes(asset.size_bytes)} (WebP)</dd>
+          <dd>{formatBytes(asset.size_bytes)} ({asset.path.startsWith("https://res.cloudinary.com/") ? "Cloudinary" : "WebP"})</dd>
           <dt className="text-admin-muted">Original</dt>
           <dd>{asset.original_size_bytes ? formatBytes(asset.original_size_bytes) : "—"}</dd>
           <dt className="text-admin-muted">Uploaded</dt>
@@ -190,6 +190,15 @@ function MediaDetails({ asset, folders, canWrite, canDelete, onClose }: { asset:
             </ConfirmButton>
           )}
         </div>
+        {canWrite && (
+          <UrlImporter
+            replaceId={asset.id}
+            onAdded={() => {
+              router.refresh();
+              onClose();
+            }}
+          />
+        )}
       </div>
     </div>
   );
