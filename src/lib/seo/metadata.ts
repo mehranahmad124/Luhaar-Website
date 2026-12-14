@@ -19,8 +19,8 @@ interface BuildOptions {
 
 /** Metadata for a URL that renders the 404 page, so it doesn't inherit the homepage title. */
 export function notFoundMetadata(settings: PublicSettings): Metadata {
-  // Next adds its own noindex robots tag to 404 responses.
-  return { title: { absolute: settings.seo.title_template.replace("%s", "Page not found") } };
+  // Override the layout's "index, follow", which would otherwise sit beside Next's own 404 noindex tag.
+  return { title: { absolute: settings.seo.title_template.replace("%s", "Page not found") }, robots: { index: false } };
 }
 
 /** Consistent page metadata: unique title/description, canonical URL, Open Graph and robots. */
