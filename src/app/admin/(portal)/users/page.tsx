@@ -29,7 +29,7 @@ export default async function UsersPage() {
     <>
       <PageHeader title="Users & permissions" description="Staff accounts are created by invitation only — public registration is disabled. Each person sets their own password." crumbs={[{ label: "Users & permissions" }]} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <Card title={`${users.length} accounts`}>
+        <Card title={`${users.length} ${users.length === 1 ? "account" : "accounts"}`}>
           <div className="overflow-x-auto">
             <table className="admin-table">
               <thead>
