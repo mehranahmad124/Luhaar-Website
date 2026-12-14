@@ -8,7 +8,7 @@ import { Wordmark } from "@/components/public/wordmark";
 export function SiteHeader({ name, logo, items }: { name: string; logo: MediaImage | null; items: NavItem[] }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-parchment/95 backdrop-blur-[2px] supports-[backdrop-filter]:bg-parchment/88">
-      <div className="site-container flex h-16 items-center justify-between gap-6 lg:h-[4.5rem]">
+      <div className="site-container flex h-16 items-center justify-between gap-4 lg:h-[4.5rem] xl:gap-6">
         <Wordmark name={name} logo={logo} />
         <DesktopNav items={items} />
         <div className="flex items-center gap-1.5 sm:gap-3">

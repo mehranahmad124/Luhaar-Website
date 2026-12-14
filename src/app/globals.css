@@ -15,7 +15,8 @@
   --color-charcoal: #20221f;
   --color-soft-white: #fcfaf6;
   --color-stone: #5b5a52;           /* secondary text (≥ 6:1 on parchment) */
-  --color-line: #d9cfbd;            /* hairline borders */
+  --color-line: #d9cfbd;            /* hairline borders (decorative only) */
+  --color-field-border: #948a7a;    /* form control outlines (≥ 3:1, WCAG 1.4.11) */
 
   /* Admin palette (neutral, functional) */
   --color-admin-bg: var(--admin-bg);
@@ -130,7 +131,7 @@
     @apply mb-1.5 block text-sm font-medium text-charcoal;
   }
   .field-input {
-    @apply block min-h-11 w-full rounded-[var(--radius-control)] border border-[#b9ad98] bg-soft-white px-3.5 py-2.5 text-[0.95rem] text-charcoal placeholder:text-stone/70 transition-colors focus:border-bronze-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-bronze-strong aria-[invalid=true]:border-red-700;
+    @apply block min-h-11 w-full rounded-[var(--radius-control)] border border-field-border bg-soft-white px-3.5 py-2.5 text-[0.95rem] text-charcoal placeholder:text-stone transition-colors focus:border-bronze-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-bronze-strong aria-[invalid=true]:border-red-700;
   }
   .hairline {
     @apply border-line;

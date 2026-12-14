@@ -236,7 +236,7 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
             {...register("privacyConsent")}
             aria-invalid={errors.privacyConsent ? true : undefined}
             aria-describedby={errors.privacyConsent ? `${formId}-privacyConsent-error` : undefined}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-iron)]"
+            className="h-6 w-6 shrink-0 accent-[var(--color-iron)]"
           />
           <span>
             I agree that Forged Lore may use these details to reply to my inquiry, as described in the{" "}

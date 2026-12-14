@@ -4,6 +4,7 @@ import type { CategorySummary, NavItem, PublicSettings } from "@/lib/types";
 import { normaliseWhatsApp } from "@/lib/utils";
 import { isSafeLink } from "@/lib/urls";
 import { Wordmark } from "@/components/public/wordmark";
+import { CookiePreferencesButton } from "@/components/public/analytics";
 
 export function SiteFooter({ settings, items, categories }: { settings: PublicSettings; items: NavItem[]; categories: CategorySummary[] }) {
   const { business, social, preferences } = settings;
@@ -23,7 +24,7 @@ export function SiteFooter({ settings, items, categories }: { settings: PublicSe
         <FooterColumn title="Explore">
           {items.map((item) => (
             <li key={item.id}>
-              <Link href={item.url} className="text-sm text-sandstone/90 transition-colors hover:text-soft-white">
+              <Link href={item.url} className="inline-flex min-h-6 items-center text-sm text-sandstone/90 transition-colors hover:text-soft-white">
                 {item.label}
               </Link>
             </li>
@@ -37,7 +38,7 @@ export function SiteFooter({ settings, items, categories }: { settings: PublicSe
               .slice(0, 8)
               .map((c) => (
                 <li key={c.id}>
-                  <Link href={`/collections/${c.slug}`} className="text-sm text-sandstone/90 transition-colors hover:text-soft-white">
+                  <Link href={`/collections/${c.slug}`} className="inline-flex min-h-6 items-center text-sm text-sandstone/90 transition-colors hover:text-soft-white">
                     {c.name}
                   </Link>
                 </li>
@@ -48,7 +49,7 @@ export function SiteFooter({ settings, items, categories }: { settings: PublicSe
         <FooterColumn title="Contact">
           {business.email && (
             <li>
-              <a href={`mailto:${business.email}`} className="inline-flex items-start gap-2.5 text-sm break-all text-sandstone/90 hover:text-soft-white">
+              <a href={`mailto:${business.email}`} className="inline-flex min-h-6 items-start gap-2.5 text-sm break-all text-sandstone/90 hover:text-soft-white">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-bronze" aria-hidden />
                 {business.email}
               </a>
@@ -56,7 +57,7 @@ export function SiteFooter({ settings, items, categories }: { settings: PublicSe
           )}
           {business.phone && (
             <li>
-              <a href={`tel:${business.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-start gap-2.5 text-sm text-sandstone/90 hover:text-soft-white">
+              <a href={`tel:${business.phone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-6 items-start gap-2.5 text-sm text-sandstone/90 hover:text-soft-white">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-bronze" aria-hidden />
                 {business.phone}
               </a>
@@ -64,14 +65,14 @@ export function SiteFooter({ settings, items, categories }: { settings: PublicSe
           )}
           {whatsapp && (
             <li>
-              <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-start gap-2.5 text-sm text-sandstone/90 hover:text-soft-white">
+              <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-start gap-2.5 text-sm text-sandstone/90 hover:text-soft-white">
                 <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-bronze" aria-hidden />
                 WhatsApp
               </a>
             </li>
           )}
           {business.location && (
-            <li className="inline-flex items-start gap-2.5 text-sm text-sandstone/90">
+            <li className="inline-flex min-h-6 items-start gap-2.5 text-sm text-sandstone/90">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-bronze" aria-hidden />
               {business.location}
             </li>
@@ -80,7 +81,7 @@ export function SiteFooter({ settings, items, categories }: { settings: PublicSe
           {socialLinks.length > 0 && (
             <li className="flex flex-wrap gap-x-4 gap-y-1 pt-2">
               {socialLinks.map((s) => (
-                <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer me" className="text-sm text-sandstone/90 underline-offset-4 hover:text-soft-white hover:underline">
+                <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer me" className="inline-flex min-h-6 items-center text-sm text-sandstone/90 underline-offset-4 hover:text-soft-white hover:underline">
                   {s.platform}
                 </a>
               ))}
@@ -93,9 +94,12 @@ export function SiteFooter({ settings, items, categories }: { settings: PublicSe
           <p>
             © {year} {preferences.copyright_text || business.name}
           </p>
-          <Link href="/privacy-policy" className="hover:text-soft-white">
-            Privacy Policy
-          </Link>
+          <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link href="/privacy-policy" className="inline-flex min-h-6 items-center hover:text-soft-white">
+              Privacy Policy
+            </Link>
+            {settings.analytics.ga_measurement_id && <CookiePreferencesButton className="inline-flex min-h-6 cursor-pointer items-center hover:text-soft-white" />}
+          </nav>
         </div>
       </div>
     </footer>

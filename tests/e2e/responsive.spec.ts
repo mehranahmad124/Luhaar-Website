@@ -13,8 +13,8 @@ test.describe("responsive layout", () => {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, `${path} overflows at ${width}px`).toBeLessThanOrEqual(1);
         const menuButton = page.getByRole("button", { name: "Open menu" });
-        // The full menu needs 1280px; below that the menu button is used.
-        if (width < 1280) await expect(menuButton).toBeVisible();
+        // The full menu shows from 1024px (laptops, tablets in landscape); below that the menu button is used.
+        if (width < 1024) await expect(menuButton).toBeVisible();
         else await expect(page.getByRole("navigation", { name: /main/i })).toBeVisible();
       }
     });

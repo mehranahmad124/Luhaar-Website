@@ -23,6 +23,26 @@ export function PageViewBeacon() {
 }
 
 const CONSENT_KEY = "fl-analytics-consent";
+const CONSENT_RESET_EVENT = "fl-consent-reset";
+
+/**
+ * Footer control that lets visitors change or withdraw their analytics choice at any time
+ * (GDPR Art. 7(3): withdrawing consent must be as easy as giving it). Re-opens the banner.
+ */
+export function CookiePreferencesButton({ className }: { className?: string }) {
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => {
+        localStorage.removeItem(CONSENT_KEY);
+        window.dispatchEvent(new Event(CONSENT_RESET_EVENT));
+      }}
+    >
+      Cookie preferences
+    </button>
+  );
+}
 
 /** Optional Google Analytics, loaded only after the visitor explicitly agrees. */
 export function GoogleAnalyticsWithConsent({ measurementId }: { measurementId: string }) {
@@ -31,10 +51,15 @@ export function GoogleAnalyticsWithConsent({ measurementId }: { measurementId: s
   useEffect(() => {
     const stored = localStorage.getItem(CONSENT_KEY);
     setConsent(stored === "granted" || stored === "denied" ? stored : null);
+    const reset = () => setConsent(null);
+    window.addEventListener(CONSENT_RESET_EVENT, reset);
+    return () => window.removeEventListener(CONSENT_RESET_EVENT, reset);
   }, []);
 
   const choose = (value: "granted" | "denied") => {
     localStorage.setItem(CONSENT_KEY, value);
+    // Google's documented opt-out flag: stops an already-loaded gtag from sending further hits.
+    (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`] = value === "denied";
     setConsent(value);
   };
 

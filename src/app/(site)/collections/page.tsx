@@ -11,7 +11,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const filtered = Object.keys(sp).length > 0;
   return buildMetadata({
     settings,
-    title: "Collections — Hand-Forged Iron Knives, Jewellery & Accessories",
+    title: "Hand-Forged Iron Collections",
     description: "Browse Forged Lore's collections of hand-forged knives, iron bracelets, rings, brooches, pendants and Viking- and medieval-inspired accessories.",
     path: "/collections",
     noindex: filtered,

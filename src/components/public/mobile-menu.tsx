@@ -20,7 +20,7 @@ export function MobileMenu({ items }: { items: NavItem[] }) {
   }, [open]);
 
   return (
-    <div className="xl:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         className="grid h-11 w-11 place-items-center rounded-full text-charcoal hover:bg-sandstone/60"
