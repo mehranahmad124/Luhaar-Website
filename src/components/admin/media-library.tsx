@@ -3,8 +3,8 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Loader2, RefreshCw, X } from "lucide-react";
-import { getMediaUsage, getOriginalUrl, trashMedia, updateMedia, type MediaAsset } from "@/lib/admin/actions/media";
+import { CloudUpload, Download, Loader2, RefreshCw, X } from "lucide-react";
+import { countMediaToMigrate, getMediaUsage, getOriginalUrl, migrateMediaBatch, trashMedia, updateMedia, type MediaAsset } from "@/lib/admin/actions/media";
 import { mediaUrl } from "@/lib/media";
 import { cn, formatBytes, formatDate } from "@/lib/utils";
 import { Badge, EmptyState, Field } from "@/components/admin/ui";
@@ -20,6 +20,7 @@ export function MediaLibrary({ items, folders, canWrite, canDelete }: { items: M
 
   return (
     <div className="space-y-4">
+      {canWrite && <MigrateToCloudinary />}
       {canWrite && <MediaUploader folder="general" onUploaded={() => router.refresh()} />}
       {items.length === 0 ? (
         <EmptyState title="No images found" description="Upload product photographs, banners and page images here." />
@@ -200,6 +201,76 @@ function MediaDetails({ asset, folders, canWrite, canDelete, onClose }: { asset:
           />
         )}
       </div>
+    </div>
+  );
+}
+
+/** One-off move of images still stored in Supabase to Cloudinary, in small batches. */
+function MigrateToCloudinary() {
+  const [state, setState] = useState<{ remaining: number; configured: boolean } | null>(null);
+  const [running, setRunning] = useState(false);
+  const [moved, setMoved] = useState(0);
+  const [failed, setFailed] = useState<{ id: string; filename: string; error: string }[]>([]);
+  const router = useRouter();
+
+  useEffect(() => {
+    void countMediaToMigrate().then((r) => r.ok && r.data && setState(r.data));
+  }, []);
+
+  if (!state || !state.configured || (state.remaining === 0 && !running && moved === 0 && failed.length === 0)) return null;
+
+  const run = async () => {
+    setRunning(true);
+    setFailed([]);
+    const skip: string[] = [];
+    let total = moved;
+    for (;;) {
+      const r = await migrateMediaBatch(skip);
+      if (!r.ok || !r.data) {
+        toast.error(r.ok ? "The move stopped unexpectedly" : r.error);
+        break;
+      }
+      total += r.data.moved;
+      setMoved(total);
+      if (r.data.failed.length) {
+        skip.push(...r.data.failed.map((f) => f.id));
+        setFailed((list) => [...list, ...r.data!.failed]);
+      }
+      setState((st) => (st ? { ...st, remaining: r.data!.remaining } : st));
+      if (r.data.moved === 0 && r.data.failed.length === 0) break;
+      if (r.data.remaining - skip.length <= 0) break;
+    }
+    setRunning(false);
+    router.refresh();
+    toast.success(`${total} image${total === 1 ? "" : "s"} moved to Cloudinary`);
+  };
+
+  const left = state.remaining;
+  return (
+    <div className="admin-card flex flex-wrap items-center gap-3 p-3 text-sm" aria-live="polite">
+      <CloudUpload className="h-5 w-5 shrink-0 text-blue-600" aria-hidden />
+      <p className="min-w-48 flex-1">
+        {left > 0 ? (
+          <>
+            <strong>{left}</strong> image{left === 1 ? " is" : "s are"} still stored in Supabase. Move {left === 1 ? "it" : "them"} to Cloudinary; products and pages keep their images, and the old files stay as a backup.
+          </>
+        ) : (
+          <>All images are on Cloudinary.</>
+        )}
+        {(moved > 0 || running) && <span className="ml-1 text-admin-muted">Moved so far: {moved}.</span>}
+        {failed.length > 0 && (
+          <span className="mt-1 block text-red-600">
+            Could not move {failed.length}: {failed.slice(0, 3).map((f) => `${f.filename} (${f.error})`).join("; ")}
+            {failed.length > 3 ? "…" : ""}
+          </span>
+        )}
+      </p>
+      {left > 0 && (
+        <button type="button" className="admin-btn-primary" disabled={running} onClick={() => void run()}>
+          {running && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          {running ? "Moving…" : failed.length ? "Retry the rest" : "Move to Cloudinary"}
+        </button>
+      )}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { audit, dbError, refreshPublic, runAction, UserError, type ActionResult } from "@/lib/admin/core";
 import type { StaffSession } from "@/lib/auth/session";
 import { TAGS } from "@/lib/cache-tags";
-import { ACCEPTED_IMAGE_TYPES, cloudinaryTransform, MAX_IMAGE_BYTES, ORIGINALS_BUCKET, PUBLIC_MEDIA_BUCKET } from "@/lib/media";
+import { ACCEPTED_IMAGE_TYPES, cloudinaryTransform, MAX_IMAGE_BYTES, mediaUrl, ORIGINALS_BUCKET, PUBLIC_MEDIA_BUCKET } from "@/lib/media";
 import {
   CLOUDINARY_FOLDER,
   CLOUDINARY_REF_PREFIX,
@@ -376,6 +376,68 @@ export async function getOriginalUrl(id: string): Promise<ActionResult<string>> 
     const { data, error } = await session.db.storage.from(ORIGINALS_BUCKET).createSignedUrl(row.original_path as string, 300, { download: true });
     if (error || !data) throw new UserError("Could not create a download link.");
     return { ok: true, data: data.signedUrl };
+  });
+}
+
+/** Library images (trashed included) whose files still live in Supabase Storage. Bundled "/..." files are left alone. */
+function supabaseStoredMedia(db: StaffSession["db"]) {
+  return db.from("media_assets").select("id, path, original_path, filename", { count: "exact" }).not("path", "like", "https://%").not("path", "like", "/%");
+}
+
+export async function countMediaToMigrate(): Promise<ActionResult<{ remaining: number; configured: boolean }>> {
+  return runAction("media.write", async (session) => {
+    const { count, error } = await supabaseStoredMedia(session.db).limit(1);
+    if (error) dbError(error, "Counting images");
+    return { ok: true, data: { remaining: count ?? 0, configured: Boolean(cloudinaryConfig()) } };
+  });
+}
+
+/**
+ * Moves a small batch of Supabase-stored images to Cloudinary. Call repeatedly until nothing is left.
+ * Cloudinary fetches each untouched original through a short-lived signed link; the media id stays
+ * the same, so every product and page keeps its images. The old Supabase files are kept as a backup.
+ */
+export async function migrateMediaBatch(skip: string[] = []): Promise<ActionResult<{ moved: number; failed: { id: string; filename: string; error: string }[]; remaining: number }>> {
+  return runAction("media.write", async (session) => {
+    const cloud = cloudinaryConfig();
+    if (!cloud) throw new UserError(cloudinaryProblem());
+    const skipIds = z.array(z.string().uuid()).max(500).parse(skip);
+    let query = supabaseStoredMedia(session.db).order("created_at", { ascending: true }).limit(3);
+    if (skipIds.length) query = query.not("id", "in", `(${skipIds.join(",")})`);
+    const { data: rows, error } = await query;
+    if (error) dbError(error, "Loading images");
+
+    const service = createServiceClient();
+    const failed: { id: string; filename: string; error: string }[] = [];
+    let moved = 0;
+
+    await Promise.all(
+      (rows ?? []).map(async (row) => {
+        const { id, path, original_path: originalPath, filename } = row as { id: string; path: string; original_path: string | null; filename: string };
+        try {
+          let source = mediaUrl(path);
+          if (originalPath) {
+            const { data: signed } = await service.storage.from(ORIGINALS_BUCKET).createSignedUrl(originalPath, 600);
+            if (signed?.signedUrl) source = signed.signedUrl;
+          }
+          const resource = await uploadFromUrl(cloud, source);
+          const record = await cloudinaryRecord(cloud, resource);
+          const { error: updateError } = await session.db.from("media_assets").update(record).eq("id", id);
+          if (updateError) {
+            await destroyResource(cloud, resource.public_id);
+            throw new Error(updateError.message);
+          }
+          await audit(session, "media.migrate", "media", id, { filename, from: path, to: record.path });
+          moved++;
+        } catch (e) {
+          failed.push({ id, filename, error: e instanceof Error ? e.message : "Unknown error" });
+        }
+      }),
+    );
+
+    if (moved) refreshPublic([TAGS.media, TAGS.products, TAGS.categories, TAGS.pages, TAGS.homepage, TAGS.settings], ["/"]);
+    const { count } = await supabaseStoredMedia(session.db).limit(1);
+    return { ok: true, data: { moved, failed, remaining: count ?? 0 } };
   });
 }
 

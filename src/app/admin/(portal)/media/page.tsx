@@ -33,7 +33,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Media library" description="Original uploads are kept privately; the website uses optimised WebP copies. Always describe each image in its alt text." crumbs={[{ label: "Media library" }]} />
+      <PageHeader title="Media library" description="Images are stored on Cloudinary, which keeps the original and serves sized, optimised copies. Always describe each image in its alt text." crumbs={[{ label: "Media library" }]} />
       <form method="get" className="admin-card mb-4 flex flex-wrap items-end gap-3 p-3" role="search" aria-label="Filter media">
         <div className="min-w-48 flex-1">
           <label htmlFor="m-q" className="admin-label">
