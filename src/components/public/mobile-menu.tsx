@@ -44,7 +44,12 @@ export function MobileMenu({ items }: { items: NavItem[] }) {
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
-        <nav aria-label="Mobile" className="overflow-y-auto px-5 py-4">
+        {/* Close on any link tap: a link to the current page doesn't change the pathname, so the effect above wouldn't close it. */}
+        <nav
+          aria-label="Mobile"
+          className="overflow-y-auto px-5 py-4"
+          onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}
+        >
           <ul className="divide-y divide-line">
             {items.map((item) => (
               <li key={item.id} className="py-1">
