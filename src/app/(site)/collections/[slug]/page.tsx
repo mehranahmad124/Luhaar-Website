@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { findRedirect, getCategories, getSettings } from "@/lib/data/public";
 import { parseCatalogQuery, type RawSearchParams } from "@/lib/catalog";
-import { buildMetadata, notFoundMetadata } from "@/lib/seo/metadata";
+import { buildMetadata } from "@/lib/seo/metadata";
 import type { CategorySummary } from "@/lib/types";
 import { CatalogView } from "@/components/public/catalog-view";
 import { PageIntro } from "@/components/public/page-intro";
@@ -22,7 +22,7 @@ function trail(category: CategorySummary, all: CategorySummary[]) {
 export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: Promise<RawSearchParams> }): Promise<Metadata> {
   const [{ slug }, settings, categories, sp] = await Promise.all([params, getSettings(), getCategories(), searchParams]);
   const category = categories.find((c) => c.slug === slug);
-  if (!category) return notFoundMetadata(settings);
+  if (!category) return {};
   return buildMetadata({
     settings,
     title: category.seoTitle || `${category.name} — Hand-Forged Iron`,

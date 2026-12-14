@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { getSettings } from "@/lib/data/public";
+import { notFoundMetadata } from "@/lib/seo/metadata";
+
+// Next uses this (not the page's generateMetadata) when a route calls notFound().
+export async function generateMetadata(): Promise<Metadata> {
+  return notFoundMetadata(await getSettings());
+}
 
 export default function NotFound() {
   return (

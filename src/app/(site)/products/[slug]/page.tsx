@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { findRedirect, getProductBySlug, getRelatedProducts, getSettings } from "@/lib/data/public";
-import { buildMetadata, notFoundMetadata } from "@/lib/seo/metadata";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { productJsonLd } from "@/lib/seo/jsonld";
 import { JsonLd } from "@/components/public/json-ld";
 import { ProductDetailView } from "@/components/public/product-detail-view";
@@ -17,7 +17,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
   const [settings, product] = await Promise.all([getSettings(), getProductBySlug(slug)]);
-  if (!product) return notFoundMetadata(settings);
+  if (!product) return {};
   return buildMetadata({
     settings,
     title: product.seoTitle || `${product.name}${product.category ? ` — ${product.category.name}` : ""}`,
