@@ -209,7 +209,7 @@ export function ProductEditor({
                 })}
               />
             </Field>
-            <Field label="Product reference / SKU *" htmlFor="sku" error={errors.sku?.message} help="Unique code shown to customers, e.g. FL-BR-014">
+            <Field label="Product reference / SKU *" htmlFor="sku" error={errors.sku?.message} help="Unique code shown to customers, e.g. CV-BR-014">
               <input id="sku" className="admin-input font-mono uppercase" aria-invalid={!!errors.sku} {...register("sku", { required: "Reference is required" })} />
             </Field>
             <Field label="URL slug *" htmlFor="slug" error={errors.slug?.message} help={`/products/${values.slug || "…"}${product && status === "published" ? " · changing it creates a redirect from the old URL" : ""}`}>

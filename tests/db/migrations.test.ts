@@ -136,7 +136,7 @@ describe("integrity rules", () => {
 
   it("generates unique inquiry references", async () => {
     const r = await db.query<{ reference: string }>(`select reference from public.inquiries`);
-    expect(r.rows[0]!.reference).toMatch(/^FL-\d{6}-\d{5}$/);
+    expect(r.rows[0]!.reference).toMatch(/^CV-\d{6}-\d{5}$/);
   });
 
   it("enforces fixed-window rate limits", async () => {
