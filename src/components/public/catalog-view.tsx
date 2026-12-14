@@ -61,7 +61,9 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
         </nav>
       )}
 
-      <AutoSubmitForm action={basePath} label="Filter products" className="mb-6 border-y border-line py-2 md:mb-8 md:py-4">
+      {/* Keyed on the query: client navigation (filter chips, pagination) keeps the page mounted, and the
+          uncontrolled fields would otherwise keep showing, and resubmitting, the previous choices. */}
+      <AutoSubmitForm key={catalogHref(basePath, query)} action={basePath} label="Filter products" className="mb-6 border-y border-line py-2 md:mb-8 md:py-4">
         <MobileCollapse label="Search, filter & sort" badge={activeFilters.length + (query.query ? 1 : 0)} defaultOpen={hasConstraints}>
         <div className="grid grid-cols-2 gap-3 pb-2 md:flex md:flex-wrap md:items-end md:pb-0">
             {showSearchBox && (
