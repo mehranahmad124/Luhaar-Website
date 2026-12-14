@@ -27,7 +27,7 @@ export function Wordmark({ name, logo, className, light }: { name: string; logo:
       <span
         className={cn(
           "truncate font-serif leading-none font-semibold tracking-[0.04em]",
-          !logo ? "text-[1.45rem]" : light ? "text-[1.75rem] sm:text-[2rem]" : "text-[1.3rem] sm:text-[1.5rem] lg:text-[1.4rem] xl:text-[1.65rem]",
+          !logo ? "text-[1.45rem]" : light ? "text-[2.25rem] sm:text-[2.75rem]" : "text-[1.3rem] sm:text-[1.5rem] lg:text-[1.4rem] xl:text-[1.65rem]",
           light ? "text-soft-white" : "text-charcoal",
         )}
       >
