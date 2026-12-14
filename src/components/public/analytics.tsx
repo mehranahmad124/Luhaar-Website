@@ -76,7 +76,7 @@ export function GoogleAnalyticsWithConsent({ measurementId }: { measurementId: s
   if (consent !== null) return null;
 
   return (
-    <div role="region" aria-label="Analytics preferences" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl border border-line bg-soft-white p-4 text-sm text-iron shadow-[var(--shadow-lift)] sm:flex sm:items-center sm:gap-4">
+    <div role="region" aria-label="Analytics preferences" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl print:hidden border border-line bg-soft-white p-4 text-sm text-iron shadow-[var(--shadow-lift)] sm:flex sm:items-center sm:gap-4">
       <p className="flex-1">
         May we use Google Analytics cookies to understand how our website is used? See our{" "}
         <Link href="/privacy-policy" className="link-underline">

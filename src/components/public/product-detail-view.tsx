@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { absoluteUrl } from "@/lib/env";
 import type { ProductCard, ProductDetail, PublicSettings } from "@/lib/types";
-import { normaliseWhatsApp } from "@/lib/utils";
+import { cn, normaliseWhatsApp } from "@/lib/utils";
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import { InquiryForm } from "@/components/public/inquiry-form";
 import { ProductGallery } from "@/components/public/product-gallery";
@@ -11,9 +11,11 @@ import { InquiryListButton } from "@/components/public/inquiry-list-button";
 import { ShareButton } from "@/components/public/share-button";
 import { MobileInquiryBar } from "@/components/public/mobile-inquiry-bar";
 import { Prose } from "@/components/public/prose";
+import { PrintButton } from "@/components/public/print-button";
+import { RecentlyViewed } from "@/components/public/recently-viewed";
 
-/** Product detail layout shared by the public page and the staff preview. */
-export function ProductDetailView({ product, settings, related }: { product: ProductDetail; settings: PublicSettings; related: ProductCard[] }) {
+/** Product detail layout shared by the public page and the staff preview (`isPreview`: drafts are never recorded as viewed). */
+export function ProductDetailView({ product, settings, related, isPreview = false }: { product: ProductDetail; settings: PublicSettings; related: ProductCard[]; isPreview?: boolean }) {
   const whatsapp = settings.preferences.whatsapp_inquiries ? normaliseWhatsApp(settings.business.whatsapp) : null;
   const whatsappText = encodeURIComponent(`Hello ${settings.business.name}, I would like to ask about ${product.name} (Ref. ${product.sku}): ${absoluteUrl(`/products/${product.slug}`)}`);
 
@@ -26,15 +28,27 @@ export function ProductDetailView({ product, settings, related }: { product: Pro
   return (
     <>
       <div className="site-container pt-6 pb-[var(--spacing-section)] md:pt-8">
-        <Breadcrumbs
-          items={[
-            { name: "Collections", href: "/collections" },
-            ...product.categoryTrail.map((c) => ({ name: c.name, href: `/collections/${c.slug}` })),
-            { name: product.name, href: `/products/${product.slug}` },
-          ]}
-        />
+        <div className="mb-6 hidden border-b border-charcoal pb-3 print:flex print:items-end print:justify-between">
+          <div>
+            <p className="font-serif text-2xl text-charcoal">{settings.business.name}</p>
+            <p className="text-xs tracking-[0.18em] text-stone uppercase">Product specification sheet</p>
+          </div>
+          <p className="text-right text-xs text-iron">
+            {absoluteUrl(`/products/${product.slug}`)}
+            {settings.business.email && <><br />{settings.business.email}</>}
+          </p>
+        </div>
+        <div className="print:hidden">
+          <Breadcrumbs
+            items={[
+              { name: "Collections", href: "/collections" },
+              ...product.categoryTrail.map((c) => ({ name: c.name, href: `/collections/${c.slug}` })),
+              { name: product.name, href: `/products/${product.slug}` },
+            ]}
+          />
+        </div>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 print:mt-0 print:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] print:gap-8">
           <ProductGallery images={product.images} productName={product.name} />
 
           <div>
@@ -49,7 +63,7 @@ export function ProductDetailView({ product, settings, related }: { product: Pro
             </p>
             {product.shortDescription && <p className="mt-6 text-[1.08rem] leading-[1.75] text-iron">{product.shortDescription}</p>}
 
-            <div id="product-actions" className="mt-8 flex flex-wrap items-center gap-3">
+            <div id="product-actions" className="mt-8 flex flex-wrap items-center gap-3 print:hidden">
               <a href="#inquire" className="btn-primary">
                 Inquire About This Product
               </a>
@@ -60,8 +74,9 @@ export function ProductDetailView({ product, settings, related }: { product: Pro
               )}
               <InquiryListButton item={inquiryItemFor(product)} />
             </div>
-            <div className="mt-1">
+            <div className="mt-1 flex flex-wrap gap-x-6 print:hidden">
               <ShareButton title={product.name} path={`/products/${product.slug}`} />
+              <PrintButton />
             </div>
 
             {product.specs.length > 0 && (
@@ -90,7 +105,7 @@ export function ProductDetailView({ product, settings, related }: { product: Pro
             )}
 
             {details.map((d) => (
-              <details key={d.title} className="group mt-4 border-b border-line first-of-type:mt-10 first-of-type:border-t">
+              <details key={d.title} className="group mt-4 print:hidden border-b border-line first-of-type:mt-10 first-of-type:border-t">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-sm font-medium text-charcoal">
                   {d.title}
                   <span aria-hidden className="text-lg text-bronze transition-transform group-open:rotate-45">
@@ -100,6 +115,13 @@ export function ProductDetailView({ product, settings, related }: { product: Pro
                 <Prose markdown={d.body} className="pb-5 text-[0.95rem]" />
               </details>
             ))}
+            {/* Closed <details> print empty, so the spec sheet gets an always-open copy. */}
+            {details.map((d) => (
+              <section key={d.title} className="mt-6 hidden print:block">
+                <h2 className="text-[0.72rem] font-semibold tracking-[0.2em] text-charcoal uppercase">{d.title}</h2>
+                <Prose markdown={d.body} className="mt-2 text-[0.95rem]" />
+              </section>
+            ))}
 
             <p className="mt-8 text-xs leading-relaxed text-stone">
               Each piece is forged by hand; small variations in size, texture and tone are part of its character.
@@ -108,7 +130,7 @@ export function ProductDetailView({ product, settings, related }: { product: Pro
         </div>
       </div>
 
-      <section id="inquire" aria-labelledby="inquire-heading" className="scroll-mt-24 border-y border-line bg-soft-white">
+      <section id="inquire" aria-labelledby="inquire-heading" className="scroll-mt-24 print:hidden border-y border-line bg-soft-white">
         <div className="site-container grid gap-10 py-[var(--spacing-section)] lg:grid-cols-[1fr_1.6fr] lg:gap-16">
           <div>
             <p className="eyebrow mb-3">Inquiry</p>
@@ -124,13 +146,14 @@ export function ProductDetailView({ product, settings, related }: { product: Pro
       </section>
 
       {related.length > 0 && (
-        <section aria-labelledby="related-heading" className="site-container py-[var(--spacing-section)]">
+        <section aria-labelledby="related-heading" className="site-container py-[var(--spacing-section)] print:hidden">
           <h2 id="related-heading" className="heading-title mb-10">
             Related pieces
           </h2>
           <ProductGrid products={related} />
         </section>
       )}
+      {!isPreview && <RecentlyViewed current={inquiryItemFor(product)} className={cn("site-container pb-[var(--spacing-section)]", related.length === 0 && "pt-[var(--spacing-section)]")} />}
       <MobileInquiryBar item={inquiryItemFor(product)} actionsId="product-actions" formId="inquire" />
     </>
   );

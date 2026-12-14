@@ -1,100 +1,21 @@
-"use client";
-
-import { useSyncExternalStore } from "react";
+import { parseSavedProducts, type SavedProduct } from "@/lib/saved-product";
+import { SLUG_PATTERN } from "@/lib/utils";
 
 /**
- * The visitor's inquiry list: products they want to ask about together.
- * Kept only in this browser (localStorage); nothing is sent until they submit an inquiry.
+ * Pure helpers for the visitor's inquiry list (safe on the server). The browser storage and
+ * hooks live in inquiry-list-store.ts.
  */
-export interface InquiryListItem {
-  slug: string;
-  name: string;
-  sku: string;
-  /** Resolved image URL for the list thumbnail, if the product has one. */
-  image?: string;
-  imageAlt?: string;
-}
+export type InquiryListItem = SavedProduct;
 
 export const INQUIRY_LIST_MAX = 25;
-const KEY = "craftvik.inquiry-list.v1";
-const EVENT = "inquiry-list-change";
-const EMPTY: InquiryListItem[] = [];
 
-let cache: { raw: string | null; items: InquiryListItem[] } = { raw: null, items: EMPTY };
-
-function isItem(v: unknown): v is InquiryListItem {
-  if (!v || typeof v !== "object") return false;
-  const o = v as Record<string, unknown>;
-  return typeof o.slug === "string" && typeof o.name === "string" && typeof o.sku === "string";
-}
-
-/** Parses stored JSON defensively: anything malformed is ignored rather than breaking the page. */
 export function parseInquiryList(raw: string | null): InquiryListItem[] {
-  if (!raw) return EMPTY;
-  try {
-    const data: unknown = JSON.parse(raw);
-    if (!Array.isArray(data)) return EMPTY;
-    const seen = new Set<string>();
-    return data.filter(isItem).filter((i) => !seen.has(i.slug) && seen.add(i.slug)).slice(0, INQUIRY_LIST_MAX);
-  } catch {
-    return EMPTY;
-  }
+  return parseSavedProducts(raw, INQUIRY_LIST_MAX);
 }
 
-function read(): InquiryListItem[] {
-  let raw: string | null = null;
-  try {
-    raw = window.localStorage.getItem(KEY);
-  } catch {
-    return EMPTY;
-  }
-  if (raw !== cache.raw) cache = { raw, items: parseInquiryList(raw) };
-  return cache.items;
-}
-
-function write(items: InquiryListItem[]) {
-  try {
-    if (items.length) window.localStorage.setItem(KEY, JSON.stringify(items));
-    else window.localStorage.removeItem(KEY);
-  } catch {
-    // Storage full or blocked (private mode): the list simply does not persist.
-  }
-  window.dispatchEvent(new Event(EVENT));
-}
-
-function subscribe(onChange: () => void) {
-  const onStorage = (e: StorageEvent) => e.key === KEY && onChange();
-  window.addEventListener(EVENT, onChange);
-  window.addEventListener("storage", onStorage);
-  return () => {
-    window.removeEventListener(EVENT, onChange);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-/** Current list; empty during server rendering and the first client render. */
-export function useInquiryList(): InquiryListItem[] {
-  return useSyncExternalStore(subscribe, read, () => EMPTY);
-}
-
-/** Adds the item, or removes it if already present. Returns true if it is now in the list. */
-export function toggleInquiryItem(item: InquiryListItem): boolean {
-  const items = read();
-  if (items.some((i) => i.slug === item.slug)) {
-    write(items.filter((i) => i.slug !== item.slug));
-    return false;
-  }
-  if (items.length >= INQUIRY_LIST_MAX) return false;
-  write([...items, item]);
-  return true;
-}
-
-export function removeInquiryItem(slug: string) {
-  write(read().filter((i) => i.slug !== slug));
-}
-
-export function clearInquiryList() {
-  write(EMPTY);
+/** Link that opens this list in someone else's browser (slugs only; details are looked up again). */
+export function inquiryListShareUrl(items: InquiryListItem[], origin: string): string {
+  return `${origin}/inquiry-list?pieces=${items.map((i) => encodeURIComponent(i.slug)).join(",")}`;
 }
 
 /** Text placed in the inquiry message so staff see every product asked about. */
@@ -126,4 +47,14 @@ export function inquiryListSummary(items: InquiryListItem[]): { productName: str
     return out + more(parts.length - used);
   };
   return { productName: fit(items.map((i) => i.name), 160), productReference: fit(items.map((i) => i.sku), 60) };
+}
+
+/** Slugs from a shared link (?pieces=a,b,c): only well-formed ones, without repeats, up to the list limit. */
+export function parseSharedPieces(raw: string | undefined): string[] {
+  if (!raw) return [];
+  const slugs = raw
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter((s) => s.length <= 120 && SLUG_PATTERN.test(s));
+  return [...new Set(slugs)].slice(0, INQUIRY_LIST_MAX);
 }

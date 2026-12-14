@@ -52,7 +52,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         Skip to content
       </a>
       {isPreviewContent() && (
-        <div className="bg-charcoal px-4 py-1.5 text-center text-xs text-sandstone">
+        <div className="bg-charcoal px-4 py-1.5 text-center text-xs text-sandstone print:hidden">
           Preview mode — showing labelled placeholder content because no database is connected.
         </div>
       )}

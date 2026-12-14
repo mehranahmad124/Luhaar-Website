@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ClipboardList, Check, Plus } from "lucide-react";
-import { INQUIRY_LIST_MAX, toggleInquiryItem, useInquiryList, type InquiryListItem } from "@/lib/inquiry-list";
+import { INQUIRY_LIST_MAX, type InquiryListItem } from "@/lib/inquiry-list";
+import { toggleInquiryItem, useInquiryList } from "@/lib/inquiry-list-store";
 import { cn } from "@/lib/utils";
 
 /** Full-size "Add to inquiry list" button for the product page. */

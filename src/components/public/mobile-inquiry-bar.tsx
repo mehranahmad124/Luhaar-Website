@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { toggleInquiryItem, useInquiryList, type InquiryListItem } from "@/lib/inquiry-list";
+import type { InquiryListItem } from "@/lib/inquiry-list";
+import { toggleInquiryItem, useInquiryList } from "@/lib/inquiry-list-store";
 import { cn } from "@/lib/utils";
 
 /**
@@ -35,7 +36,7 @@ export function MobileInquiryBar({ item, actionsId, formId }: { item: InquiryLis
     <div
       inert={!show}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-30 border-t border-line bg-parchment/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgb(0_0_0/0.08)] backdrop-blur-[2px] transition-transform duration-300 lg:hidden",
+        "fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-line bg-parchment/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgb(0_0_0/0.08)] backdrop-blur-[2px] transition-transform duration-300 lg:hidden",
         show ? "translate-y-0" : "translate-y-full",
       )}
     >

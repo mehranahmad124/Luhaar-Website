@@ -10,5 +10,5 @@ export default async function ProductPreview({ params }: { params: Promise<{ id:
   const session = await requirePermission("products.read");
   const [product, settings] = await Promise.all([loadProductDetail(session.db, "id", id), getSettings()]);
   if (!product) notFound();
-  return <ProductDetailView product={product} settings={settings} related={[]} />;
+  return <ProductDetailView product={product} settings={settings} related={[]} isPreview />;
 }

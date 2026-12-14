@@ -13,7 +13,7 @@ export function SiteFooter({ settings, items, categories }: { settings: PublicSe
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-auto bg-iron text-sandstone">
+    <footer className="mt-auto bg-iron text-sandstone print:hidden">
       <div className="site-container grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:gap-10">
         <div className="max-w-sm">
           <Wordmark name={business.name} logo={settings.lightLogo} light />

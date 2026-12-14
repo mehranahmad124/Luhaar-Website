@@ -6,7 +6,7 @@ import { isSafeLink, normalisePath, pagePath, safeRedirectPath } from "@/lib/url
 import { clampInt, normaliseWhatsApp, slugify, SLUG_PATTERN } from "@/lib/utils";
 import { inquirySchema, matchesMagicBytes, safeFilename, validateAttachment } from "@/lib/validation/inquiry";
 import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@/lib/validation/admin";
-import { INQUIRY_LIST_MAX, inquiryListMessage, inquiryListSummary, parseInquiryList } from "@/lib/inquiry-list";
+import { INQUIRY_LIST_MAX, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
 
 describe("slugify", () => {
   it("creates URL-safe slugs", () => {
@@ -180,5 +180,20 @@ describe("inquiry list", () => {
     expect(message).toContain("https://www.craftvik.com/products/piece-2");
     const parsed = inquirySchema.safeParse({ fullName: "Test Buyer", email: "buyer@example.com", country: "Germany", inquiryType: "wholesale", message, privacyConsent: true, ...inquiryListSummary(items) });
     expect(parsed.success).toBe(true);
+  });
+});
+
+describe("shared inquiry list links", () => {
+  it("round-trips the pieces through the link", () => {
+    const url = inquiryListShareUrl([{ slug: "celtic-ring", name: "Ring", sku: "R1" }, { slug: "iron-cuff", name: "Cuff", sku: "C1" }], "https://www.craftvik.com");
+    expect(url).toBe("https://www.craftvik.com/inquiry-list?pieces=celtic-ring,iron-cuff");
+    expect(parseSharedPieces(new URL(url).searchParams.get("pieces") ?? undefined)).toEqual(["celtic-ring", "iron-cuff"]);
+  });
+
+  it("keeps only well-formed slugs, once each, up to the list limit", () => {
+    expect(parseSharedPieces(undefined)).toEqual([]);
+    expect(parseSharedPieces("a-ring, A-RING,,../admin,<script>,x y,ok-2")).toEqual(["a-ring", "ok-2"]);
+    expect(parseSharedPieces(Array.from({ length: 60 }, (_, i) => `p-${i}`).join(","))).toHaveLength(INQUIRY_LIST_MAX);
+    expect(parseSharedPieces(`${"a".repeat(121)},b`)).toEqual(["b"]);
   });
 });

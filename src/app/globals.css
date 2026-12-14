@@ -270,3 +270,14 @@
     transform: none;
   }
 }
+
+/* Product spec sheet: plain paper, no screen-only colour fills. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+}

@@ -59,7 +59,7 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
             className="object-cover"
             style={{ objectPosition: objectPosition(current) }}
           />
-          <span className="absolute right-3 bottom-3 grid h-10 w-10 place-items-center rounded-full bg-soft-white/90 text-charcoal opacity-80 transition-opacity group-hover:opacity-100">
+          <span className="absolute right-3 bottom-3 grid h-10 w-10 place-items-center rounded-full print:hidden bg-soft-white/90 text-charcoal opacity-80 transition-opacity group-hover:opacity-100">
             <ZoomIn className="h-4 w-4" aria-hidden />
           </span>
         </button>
@@ -69,7 +69,7 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
       </div>
 
       {images.length > 1 && (
-        <ul className="mt-3 grid grid-cols-5 gap-2" aria-label="Product images">
+        <ul className="mt-3 grid grid-cols-5 gap-2 print:hidden" aria-label="Product images">
           {images.map((img, i) => (
             <li key={img.id}>
               <button
