@@ -6,6 +6,7 @@ import { isSafeLink, normalisePath, pagePath, safeRedirectPath } from "@/lib/url
 import { clampInt, normaliseWhatsApp, slugify, SLUG_PATTERN } from "@/lib/utils";
 import { inquirySchema, matchesMagicBytes, safeFilename, validateAttachment } from "@/lib/validation/inquiry";
 import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@/lib/validation/admin";
+import { INQUIRY_LIST_MAX, inquiryListMessage, inquiryListSummary, parseInquiryList } from "@/lib/inquiry-list";
 
 describe("slugify", () => {
   it("creates URL-safe slugs", () => {
@@ -145,5 +146,39 @@ describe("WhatsApp numbers", () => {
   it("normalises to digits", () => {
     expect(normaliseWhatsApp("+92 (300) 123-4567")).toBe("923001234567");
     expect(normaliseWhatsApp("")).toBeNull();
+  });
+});
+
+describe("inquiry list", () => {
+  const item = (n: number) => ({ slug: `piece-${n}`, name: `Hand-Forged Piece Number ${n}`, sku: `CV-${String(n).padStart(3, "0")}` });
+
+  it("ignores malformed or duplicate stored entries", () => {
+    expect(parseInquiryList(null)).toEqual([]);
+    expect(parseInquiryList("not json")).toEqual([]);
+    expect(parseInquiryList('{"slug":"a"}')).toEqual([]);
+    expect(parseInquiryList(JSON.stringify([item(1), { slug: 2 }, item(1), item(2)]))).toEqual([item(1), item(2)]);
+    expect(parseInquiryList(JSON.stringify(Array.from({ length: 40 }, (_, i) => item(i))))).toHaveLength(INQUIRY_LIST_MAX);
+  });
+
+  it("fits the product name and reference fields of the inquiry form", () => {
+    const one = inquiryListSummary([item(1)]);
+    expect(one).toEqual({ productName: "Hand-Forged Piece Number 1", productReference: "CV-001" });
+    const many = inquiryListSummary(Array.from({ length: 20 }, (_, i) => item(i + 1)));
+    expect(many.productName.length).toBeLessThanOrEqual(160);
+    expect(many.productReference.length).toBeLessThanOrEqual(60);
+    expect(many.productReference).toMatch(/^CV-001, CV-002, .* \+\d+ more$/);
+    const long = inquiryListSummary([{ slug: "x", name: "N".repeat(300), sku: "S".repeat(100) }, item(2)]);
+    expect(long.productName.length).toBeLessThanOrEqual(160);
+    expect(long.productName).toMatch(/… \+1 more$/);
+    expect(long.productReference.length).toBeLessThanOrEqual(60);
+  });
+
+  it("lists every piece with its link in the message and passes inquiry validation", () => {
+    const items = [item(1), item(2)];
+    const message = inquiryListMessage(items, "https://www.craftvik.com");
+    expect(message).toContain("1. Hand-Forged Piece Number 1 (Ref. CV-001)");
+    expect(message).toContain("https://www.craftvik.com/products/piece-2");
+    const parsed = inquirySchema.safeParse({ fullName: "Test Buyer", email: "buyer@example.com", country: "Germany", inquiryType: "wholesale", message, privacyConsent: true, ...inquiryListSummary(items) });
+    expect(parsed.success).toBe(true);
   });
 });

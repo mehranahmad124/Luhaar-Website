@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSettings } from "@/lib/data/public";
-import { notFoundMetadata } from "@/lib/seo/metadata";
+import { notFoundMetadata, notFoundTitle } from "@/lib/seo/metadata";
+import { KeepDocumentTitle } from "@/components/public/keep-document-title";
 
 // Next uses this (not the page's generateMetadata) when a route calls notFound().
 export async function generateMetadata(): Promise<Metadata> {
   return notFoundMetadata(await getSettings());
 }
 
-export default function NotFound() {
+export default async function NotFound() {
+  const settings = await getSettings();
   return (
     <section className="site-container grid min-h-[60vh] place-items-center py-24 text-center">
+      <KeepDocumentTitle title={notFoundTitle(settings)} />
       <div className="max-w-xl">
         <p className="font-serif text-7xl text-bronze" aria-hidden>
           404
@@ -28,14 +31,14 @@ export default function NotFound() {
             Search
           </button>
         </form>
-        <div className="mt-6 flex flex-wrap justify-center gap-4 text-sm">
-          <Link href="/" className="link-underline">
+        <div className="mt-4 flex flex-wrap justify-center gap-x-6 text-sm">
+          <Link href="/" className="link-underline inline-block py-3">
             Home
           </Link>
-          <Link href="/collections" className="link-underline">
+          <Link href="/collections" className="link-underline inline-block py-3">
             Collections
           </Link>
-          <Link href="/contact" className="link-underline">
+          <Link href="/contact" className="link-underline inline-block py-3">
             Contact
           </Link>
         </div>

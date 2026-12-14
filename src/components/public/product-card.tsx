@@ -1,6 +1,19 @@
 import Link from "next/link";
 import type { ProductCard as Card } from "@/lib/types";
+import { mediaThumbUrl } from "@/lib/media";
 import { ForgedImage } from "@/components/public/forged-image";
+import { InquiryListToggle } from "@/components/public/inquiry-list-button";
+
+/** The data an inquiry list entry needs, taken from a product. */
+export function inquiryItemFor(product: Card) {
+  return {
+    slug: product.slug,
+    name: product.name,
+    sku: product.sku,
+    image: product.image && !product.image.isPlaceholder ? mediaThumbUrl(product.image.path) : undefined,
+    imageAlt: product.image?.alt,
+  };
+}
 
 export function ProductCard({ product, priority }: { product: Card; priority?: boolean }) {
   return (
@@ -18,6 +31,7 @@ export function ProductCard({ product, priority }: { product: Card; priority?: b
             New
           </span>
         )}
+        <InquiryListToggle item={inquiryItemFor(product)} />
       </div>
       <div className="flex flex-1 flex-col pt-4">
         {product.category && <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-bronze-strong uppercase">{product.category.name}</p>}

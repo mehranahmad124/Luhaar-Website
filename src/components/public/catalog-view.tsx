@@ -37,7 +37,7 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
   return (
     <div>
       {(subcategories.length > 0 || allCategories.length > 0) && (
-        <nav aria-label="Categories" className="-mx-[var(--spacing-gutter)] mb-8 overflow-x-auto px-[var(--spacing-gutter)]">
+        <nav aria-label="Categories" className="-mx-[var(--spacing-gutter)] mb-8 overflow-x-auto px-[var(--spacing-gutter)] [mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] [scrollbar-width:thin]">
           <ul className="flex gap-2 whitespace-nowrap">
             {allCategories.length > 0 && (
               <li>

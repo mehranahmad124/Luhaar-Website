@@ -28,7 +28,7 @@ export function SectionHeader({ eyebrow, title, intro, action }: { eyebrow?: str
         {intro && <p className="mt-3 text-[1.02rem] leading-relaxed text-stone">{intro}</p>}
       </div>
       {action && (
-        <Link href={action.href} className="group inline-flex items-center gap-2 text-sm font-medium text-charcoal">
+        <Link href={action.href} className="group inline-flex min-h-11 items-center gap-2 text-sm font-medium text-charcoal">
           <span className="link-underline">{action.label}</span>
           <ArrowRight className="h-4 w-4 text-bronze transition-transform group-hover:translate-x-1" aria-hidden />
         </Link>
@@ -184,7 +184,7 @@ export function IntroductionSection({ content, media }: { content: IntroductionC
             ))}
           </div>
           {content.link_label && content.link_href && (
-            <Link href={content.link_href} className="group mt-8 inline-flex items-center gap-2 text-sm font-medium">
+            <Link href={content.link_href} className="group mt-8 inline-flex min-h-11 items-center gap-2 text-sm font-medium">
               <span className="link-underline">{content.link_label}</span>
               <ArrowRight className="h-4 w-4 text-bronze transition-transform group-hover:translate-x-1" aria-hidden />
             </Link>
@@ -219,7 +219,7 @@ export function CraftsmanshipSection({ content, media }: { content: Craftsmanshi
             {content.intro && <p className="mt-3 leading-relaxed text-sandstone/90">{content.intro}</p>}
           </div>
           {content.link_label && content.link_href && (
-            <Link href={content.link_href} className="group inline-flex items-center gap-2 text-sm font-medium text-soft-white">
+            <Link href={content.link_href} className="group inline-flex min-h-11 items-center gap-2 text-sm font-medium text-soft-white">
               <span className="underline decoration-sandstone/50 underline-offset-[5px] group-hover:decoration-soft-white">{content.link_label}</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
             </Link>

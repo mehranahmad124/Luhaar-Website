@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import type { MediaImage, NavItem } from "@/lib/types";
 import { DesktopNav } from "@/components/public/desktop-nav";
+import { InquiryListLink } from "@/components/public/inquiry-list-button";
 import { MobileMenu } from "@/components/public/mobile-menu";
 import { Wordmark } from "@/components/public/wordmark";
 
@@ -19,6 +20,7 @@ export function SiteHeader({ name, logo, items }: { name: string; logo: MediaIma
           >
             <Search className="h-[1.15rem] w-[1.15rem]" aria-hidden />
           </Link>
+          <InquiryListLink />
           <Link href="/contact" className="btn-primary hidden min-h-10 px-5 sm:inline-flex lg:px-4 xl:px-5">
             Inquire
           </Link>

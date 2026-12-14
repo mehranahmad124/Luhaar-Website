@@ -6,13 +6,16 @@ import { normaliseWhatsApp } from "@/lib/utils";
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import { InquiryForm } from "@/components/public/inquiry-form";
 import { ProductGallery } from "@/components/public/product-gallery";
-import { ProductGrid } from "@/components/public/product-card";
+import { inquiryItemFor, ProductGrid } from "@/components/public/product-card";
+import { InquiryListButton } from "@/components/public/inquiry-list-button";
+import { ShareButton } from "@/components/public/share-button";
+import { MobileInquiryBar } from "@/components/public/mobile-inquiry-bar";
 import { Prose } from "@/components/public/prose";
 
 /** Product detail layout shared by the public page and the staff preview. */
 export function ProductDetailView({ product, settings, related }: { product: ProductDetail; settings: PublicSettings; related: ProductCard[] }) {
   const whatsapp = settings.preferences.whatsapp_inquiries ? normaliseWhatsApp(settings.business.whatsapp) : null;
-  const whatsappText = encodeURIComponent(`Hello Craftvik, I would like to ask about ${product.name} (Ref. ${product.sku}): ${absoluteUrl(`/products/${product.slug}`)}`);
+  const whatsappText = encodeURIComponent(`Hello ${settings.business.name}, I would like to ask about ${product.name} (Ref. ${product.sku}): ${absoluteUrl(`/products/${product.slug}`)}`);
 
   const details: { title: string; body: string }[] = [
     { title: "Craftsmanship", body: product.craftsmanshipNotes },
@@ -46,7 +49,7 @@ export function ProductDetailView({ product, settings, related }: { product: Pro
             </p>
             {product.shortDescription && <p className="mt-6 text-[1.08rem] leading-[1.75] text-iron">{product.shortDescription}</p>}
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div id="product-actions" className="mt-8 flex flex-wrap items-center gap-3">
               <a href="#inquire" className="btn-primary">
                 Inquire About This Product
               </a>
@@ -55,6 +58,10 @@ export function ProductDetailView({ product, settings, related }: { product: Pro
                   <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp
                 </a>
               )}
+              <InquiryListButton item={inquiryItemFor(product)} />
+            </div>
+            <div className="mt-1">
+              <ShareButton title={product.name} path={`/products/${product.slug}`} />
             </div>
 
             {product.specs.length > 0 && (
@@ -124,6 +131,7 @@ export function ProductDetailView({ product, settings, related }: { product: Pro
           <ProductGrid products={related} />
         </section>
       )}
+      <MobileInquiryBar item={inquiryItemFor(product)} actionsId="product-actions" formId="inquire" />
     </>
   );
 }

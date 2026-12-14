@@ -18,11 +18,15 @@ interface Props {
   submitLabel?: string;
   /** Allows hiding the type select (e.g. on the custom forging page). */
   lockType?: boolean;
+  /** Pre-filled message text (e.g. the products in the visitor's inquiry list). */
+  defaultMessage?: string;
+  /** Called after the inquiry is accepted. */
+  onSent?: () => void;
 }
 
 type Status = { kind: "idle" } | { kind: "success"; reference: string; emailNote: string } | { kind: "error"; message: string };
 
-export function InquiryForm({ defaultType = "general", productName, productReference, allowAttachment = true, showQuantity = true, submitLabel = "Send Inquiry", lockType }: Props) {
+export function InquiryForm({ defaultType = "general", productName, productReference, allowAttachment = true, showQuantity = true, submitLabel = "Send Inquiry", lockType, defaultMessage, onSent }: Props) {
   const formId = useId();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [fileError, setFileError] = useState<string | null>(null);
@@ -38,7 +42,7 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
     setFocus,
   } = useForm<InquiryInput, unknown, InquiryData>({
     resolver: zodResolver(inquirySchema),
-    defaultValues: { inquiryType: defaultType, productName: productName ?? "", productReference: productReference ?? "", website: "" },
+    defaultValues: { inquiryType: defaultType, productName: productName ?? "", productReference: productReference ?? "", message: defaultMessage ?? "", website: "" },
     shouldFocusError: true,
   });
 
@@ -68,6 +72,7 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
       setStatus({ kind: "success", reference: json.reference, emailNote: json.emailNote ?? "" });
       reset();
       if (fileRef.current) fileRef.current.value = "";
+      onSent?.();
     } catch {
       setStatus({ kind: "error", message: "Network error — please check your connection and try again." });
     }
