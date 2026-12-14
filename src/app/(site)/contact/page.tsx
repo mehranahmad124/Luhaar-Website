@@ -5,6 +5,7 @@ import { INQUIRY_TYPES, type InquiryType } from "@/lib/types";
 import { firstParam, normaliseWhatsApp } from "@/lib/utils";
 import { InquiryForm } from "@/components/public/inquiry-form";
 import { PageIntro } from "@/components/public/page-intro";
+import { ForgedImage } from "@/components/public/forged-image";
 import { Prose } from "@/components/public/prose";
 
 export const generateMetadata = () => systemPageMetadata("contact", "Contact Us");
@@ -26,6 +27,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       />
       <div className="site-container grid gap-12 pb-[var(--spacing-section)] lg:grid-cols-[1fr_1.6fr] lg:gap-16">
         <aside aria-label="Contact details" className="space-y-8">
+          {page?.featured && <ForgedImage image={page.featured} ratio="4/3" sizes="(min-width: 1024px) 35vw, 100vw" priority />}
           {page?.body && <Prose markdown={page.body} />}
           <ul className="space-y-5 border-t border-line pt-8">
             {business.email && (
