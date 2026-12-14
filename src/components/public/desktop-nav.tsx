@@ -53,6 +53,8 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 function Dropdown({ item, active, pathname }: { item: NavItem; active: boolean; pathname: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLLIElement>(null);
+  // Pointer type of the press on the chevron, so its click can tell a mouse (menu already open on hover) from touch or keyboard.
+  const pressPointer = useRef<string | null>(null);
   const menuId = useId();
 
   useEffect(() => setOpen(false), [pathname]);
@@ -77,8 +79,8 @@ function Dropdown({ item, active, pathname }: { item: NavItem; active: boolean; 
     <li
       ref={ref}
       className="relative flex items-center"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
       onBlur={(e) => !ref.current?.contains(e.relatedTarget as Node) && setOpen(false)}
     >
       <NavLink item={item} active={active} />
@@ -88,7 +90,15 @@ function Dropdown({ item, active, pathname }: { item: NavItem; active: boolean; 
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={`${item.label} menu`}
-        onClick={() => setOpen((v) => !v)}
+        onPointerDown={(e) => {
+          pressPointer.current = e.pointerType;
+        }}
+        onClick={() => {
+          // Hovering with a mouse has already opened the menu; toggling here would close it under the cursor.
+          const mouse = pressPointer.current === "mouse";
+          pressPointer.current = null;
+          setOpen((v) => (mouse ? true : !v));
+        }}
       >
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", open && "rotate-180")} aria-hidden />
       </button>
