@@ -51,6 +51,15 @@ export function cloudinaryProblem(): string {
   if (!raw?.trim()) return "CLOUDINARY_URL is not set on the server. Add it in Vercel (Production) and redeploy.";
   const v = normaliseCloudinaryUrl(raw);
   if (!v.startsWith("cloudinary://")) return "CLOUDINARY_URL is set but does not start with cloudinary:// — copy the API environment variable from the Cloudinary dashboard.";
+  if (/<|>|your_api|api_key|api_secret|\*{3}/i.test(v)) {
+    return "CLOUDINARY_URL still contains the dashboard's placeholder text (<your_api_key>, <your_api_secret> or *****). Replace them with your real API key and API secret from Settings → API Keys.";
+  }
+  if (/\s/.test(v)) return "CLOUDINARY_URL contains a space or line break. Paste it again on one line with no spaces.";
+  const parts = /^cloudinary:\/\/([^:@]*):?([^@]*)@?(.*)$/.exec(v);
+  if (parts) {
+    const missing = [!parts[1] && "API key", !parts[2] && "API secret", !parts[3] && "cloud name"].filter(Boolean);
+    if (missing.length) return `CLOUDINARY_URL is missing the ${missing.join(" and ")}. It must look like cloudinary://API_KEY:API_SECRET@CLOUD_NAME.`;
+  }
   return "CLOUDINARY_URL is set but is not in the form cloudinary://API_KEY:API_SECRET@CLOUD_NAME — check for missing parts or extra spaces.";
 }
 
