@@ -8,6 +8,7 @@ import { inquirySchema, matchesMagicBytes, safeFilename, validateAttachment } fr
 import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@/lib/validation/admin";
 import { COMPARE_MAX, compareRows, compareUrl, INQUIRY_LIST_MAX, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
 import { cleanDraft, differsFrom } from "@/lib/inquiry-draft";
+import { convertMeasurements, hasMeasurement } from "@/lib/units";
 
 describe("slugify", () => {
   it("creates URL-safe slugs", () => {
@@ -227,5 +228,28 @@ describe("inquiry drafts", () => {
     const defaults = { inquiryType: "product" as const, productName: "Iron Ring", productReference: "R1", message: "" };
     expect(differsFrom({ inquiryType: "product", productName: "Iron Ring", productReference: "R1" }, defaults)).toBe(false);
     expect(differsFrom({ inquiryType: "product", productName: "Iron Ring", productReference: "R1", fullName: "Ana" }, defaults)).toBe(true);
+  });
+});
+
+describe("measurement units", () => {
+  it("converts metric sizes and weights to imperial", () => {
+    expect(convertMeasurements("45 cm", "imperial")).toBe("17.7 in");
+    expect(convertMeasurements("30 × 20 cm", "imperial")).toBe("11.8 × 7.9 in");
+    expect(convertMeasurements("12mm bar", "imperial")).toBe("0.47 in bar");
+    expect(convertMeasurements("1.2 kg", "imperial")).toBe("2.6 lb");
+    expect(convertMeasurements("250 g", "imperial")).toBe("8.8 oz");
+    expect(convertMeasurements("900 g", "imperial")).toBe("2 lb");
+  });
+  it("converts imperial values to metric", () => {
+    expect(convertMeasurements('18"', "metric")).toBe("45.7 cm");
+    expect(convertMeasurements("10 x 4 inches", "metric")).toBe("25.4 × 10.2 cm");
+    expect(convertMeasurements("3 lb", "metric")).toBe("1.4 kg");
+  });
+  it("leaves text and values already in the chosen system alone", () => {
+    expect(convertMeasurements("45 cm", "metric")).toBe("45 cm");
+    expect(convertMeasurements("Hand-forged mild steel", "imperial")).toBe("Hand-forged mild steel");
+    expect(convertMeasurements("Ready in 10 mins", "imperial")).toBe("Ready in 10 mins");
+    expect(hasMeasurement("Black wax finish")).toBe(false);
+    expect(hasMeasurement("Height 40 cm")).toBe(true);
   });
 });

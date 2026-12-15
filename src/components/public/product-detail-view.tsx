@@ -13,6 +13,8 @@ import { MobileInquiryBar } from "@/components/public/mobile-inquiry-bar";
 import { Prose } from "@/components/public/prose";
 import { PrintButton } from "@/components/public/print-button";
 import { RecentlyViewed } from "@/components/public/recently-viewed";
+import { SpecList } from "@/components/public/spec-list";
+import { CopyReference } from "@/components/public/copy-reference";
 
 /** Product detail layout shared by the public page and the staff preview (`isPreview`: drafts are never recorded as viewed). */
 export function ProductDetailView({ product, settings, related, isPreview = false }: { product: ProductDetail; settings: PublicSettings; related: ProductCard[]; isPreview?: boolean }) {
@@ -60,6 +62,7 @@ export function ProductDetailView({ product, settings, related, isPreview = fals
             <h1 className="mt-3 font-serif text-[clamp(2rem,1.5rem+2vw,3rem)] leading-[1.1] font-medium text-charcoal print:text-[2rem]">{product.name}</h1>
             <p className="mt-3 text-sm tracking-wide text-stone">
               Reference <span className="font-medium text-charcoal">{product.sku}</span>
+              <CopyReference reference={product.sku} />
             </p>
             {product.shortDescription && <p className="mt-6 text-[1.08rem] leading-[1.75] text-iron print:mt-4 print:text-base print:leading-relaxed">{product.shortDescription}</p>}
 
@@ -79,21 +82,7 @@ export function ProductDetailView({ product, settings, related, isPreview = fals
               <PrintButton />
             </div>
 
-            {product.specs.length > 0 && (
-              <section aria-labelledby="specs-heading" className="mt-10 print:mt-6">
-                <h2 id="specs-heading" className="text-[0.72rem] font-semibold tracking-[0.2em] text-charcoal uppercase">
-                  Specifications
-                </h2>
-                <dl className="mt-4 divide-y divide-line border-y border-line">
-                  {product.specs.map((s) => (
-                    <div key={s.key} className="grid grid-cols-[minmax(0,10rem)_1fr] gap-4 py-3 text-sm print:break-inside-avoid print:py-2">
-                      <dt className="text-stone">{s.label}</dt>
-                      <dd className="text-charcoal">{s.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
+            {product.specs.length > 0 && <SpecList specs={product.specs} />}
 
             {product.description && (
               <section aria-labelledby="desc-heading" className="mt-10 print:mt-6">

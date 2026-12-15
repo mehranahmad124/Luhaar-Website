@@ -32,6 +32,16 @@ export function MobileInquiryBar({ item, actionsId, formId }: { item: InquiryLis
     };
   }, [actionsId, formId]);
 
+  // Lets the back-to-top button move up out of the bar's way.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (show) root.dataset.inquiryBar = "";
+    else delete root.dataset.inquiryBar;
+    return () => {
+      delete root.dataset.inquiryBar;
+    };
+  }, [show]);
+
   return (
     <div
       inert={!show}

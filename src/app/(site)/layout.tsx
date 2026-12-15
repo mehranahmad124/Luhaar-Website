@@ -8,6 +8,7 @@ import type { BrandColors } from "@/lib/types";
 import { SiteHeader } from "@/components/public/site-header";
 import { SiteFooter } from "@/components/public/site-footer";
 import { JsonLd } from "@/components/public/json-ld";
+import { BackToTop } from "@/components/public/back-to-top";
 import { GoogleAnalyticsWithConsent, PageViewBeacon } from "@/components/public/analytics";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -74,10 +75,11 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       ) : (
         <>
           <SiteHeader name={settings.business.name} logo={settings.logo} items={nav.main} />
-          <main id="main" className="flex-1">
+          <main id="main" tabIndex={-1} className="flex-1 outline-none">
             {children}
           </main>
           <SiteFooter settings={settings} items={nav.footer} categories={categories} />
+          <BackToTop />
         </>
       )}
       <JsonLd data={organizationJsonLd(settings)} />
