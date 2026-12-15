@@ -41,7 +41,7 @@ function downloadBlob(blob: Blob, name: string) {
 const isEditable = (el: EventTarget | null) => el instanceof HTMLElement && Boolean(el.closest("input, textarea, select, [contenteditable='true']"));
 
 /**
- * Product editor panel: send the main photo to the admin's Custom GPT, then paste ChatGPT's
+ * Product editor panel: send the main photo to the admin's ChatGPT project, then paste ChatGPT's
  * details (fills the form) and its new photo (uploads to the media library) anywhere on the page.
  */
 export function ChatgptHelperPanel({
@@ -225,7 +225,7 @@ export function ChatgptHelperPanel({
           </div>
           {!hasGpt && (
             <p className="admin-help">
-              Tip: set up your own Custom GPT once and you will only need Ctrl+V and Enter in ChatGPT.{" "}
+              Tip: set up a ChatGPT project once and you will only need Ctrl+V and Enter in ChatGPT.{" "}
               {canEditSettings ? (
                 <Link href="/admin/settings#chatgpt" className="underline">
                   Set it up

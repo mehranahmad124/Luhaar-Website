@@ -297,7 +297,7 @@ export const chatgptHelperSettingsSchema = z.object({
     .string()
     .trim()
     .max(300)
-    .refine((v) => v === "" || isGptUrl(v), "Paste your Custom GPT's link, e.g. https://chatgpt.com/g/g-abc123-product-studio"),
+    .refine((v) => v === "" || isGptUrl(v), "Paste your ChatGPT project's address, e.g. https://chatgpt.com/g/g-p-abc123/project"),
   photo_style: z.string().trim().max(600),
   writing_tone: z.string().trim().max(400),
   extra_notes: z.string().trim().max(1000),

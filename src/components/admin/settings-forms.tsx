@@ -303,20 +303,18 @@ function ChatgptHelperForm({ initial, context }: { initial: ChatgptHelperSetting
         <ol className="list-decimal space-y-1.5 pl-5 text-sm">
           <li>Choose the photo style and writing tone below, then click <strong>Save</strong>.</li>
           <li>
-            In ChatGPT, open <strong>Explore GPTs → Create → Configure</strong>{" "}
-            (<a href="https://chatgpt.com/gpts/editor" target="_blank" rel="noreferrer" className="underline">open it</a>).
+            In <a href="https://chatgpt.com/" target="_blank" rel="noreferrer" className="underline">ChatGPT</a>, click <strong>+</strong> next to <strong>Projects</strong> in the sidebar. Name it, for example “{context.brandName} Product Studio”, choose <strong>Project-only memory</strong> and create it.
           </li>
-          <li>Name it, for example “{context.brandName} Product Studio”, click <strong>Copy instructions</strong> below and paste them into the <strong>Instructions</strong> box.</li>
-          <li>Under <strong>Capabilities</strong>, make sure <strong>Image Generation</strong> is ticked.</li>
-          <li>Click <strong>Create</strong>, choose <strong>Only me</strong>, then <strong>Copy link</strong> and paste the link below. Save again.</li>
+          <li>Open the project’s <strong>⋯ → Project settings</strong>, click <strong>Copy instructions</strong> below, paste them into <strong>Instructions</strong> and save.</li>
+          <li>Copy the project’s address from the browser’s address bar (it ends in <code>/project</code>), paste it below and save again.</li>
         </ol>
-        <p className="admin-help mt-3">Then, in any product: upload a photo and click <strong>Send to ChatGPT</strong>. If you add categories or specification fields later, copy the instructions into the GPT again.</p>
+        <p className="admin-help mt-3">A Custom GPT link (chatgpt.com/g/g-…) also works. Then, in any product: upload a photo and click <strong>Send to ChatGPT</strong>. If you add categories or specification fields later, paste the instructions into the project again.</p>
       </Card>
 
       <Card title="Style">
         <div className="grid gap-4">
-          <Field label="Your Custom GPT link" htmlFor="cg-url" error={errors.gpt_url} help="Leave empty to use a normal ChatGPT chat (you will then paste the instructions yourself each time).">
-            <input id="cg-url" className="admin-input" placeholder="https://chatgpt.com/g/g-…" value={v.gpt_url} onChange={(e) => setV({ ...v, gpt_url: e.target.value })} />
+          <Field label="Your ChatGPT project link" htmlFor="cg-url" error={errors.gpt_url} help="Leave empty to use a normal ChatGPT chat (you will then paste the instructions yourself each time).">
+            <input id="cg-url" className="admin-input" placeholder="https://chatgpt.com/g/g-p-…/project" value={v.gpt_url} onChange={(e) => setV({ ...v, gpt_url: e.target.value })} />
           </Field>
           <Field label="Photo style" htmlFor="cg-preset">
             <select
@@ -354,7 +352,7 @@ function ChatgptHelperForm({ initial, context }: { initial: ChatgptHelperSetting
       </Card>
 
       <Card
-        title="Instructions for your Custom GPT"
+        title="Instructions for your ChatGPT project"
         description={`${instructions.length.toLocaleString()} of 8,000 characters. Includes your categories and specification fields.`}
         actions={
           <button type="button" className="admin-btn-secondary h-8" onClick={() => void copy()}>
@@ -363,7 +361,7 @@ function ChatgptHelperForm({ initial, context }: { initial: ChatgptHelperSetting
         }
       >
         {instructions.length > 8000 && <div className="mb-3"><Notice tone="warning">These instructions are longer than ChatGPT allows. Shorten the style, tone or extra notes.</Notice></div>}
-        <textarea readOnly rows={14} aria-label="Custom GPT instructions" className="admin-textarea font-mono text-xs" value={instructions} onFocus={(e) => e.target.select()} />
+        <textarea readOnly rows={14} aria-label="ChatGPT project instructions" className="admin-textarea font-mono text-xs" value={instructions} onFocus={(e) => e.target.select()} />
       </Card>
     </div>
   );

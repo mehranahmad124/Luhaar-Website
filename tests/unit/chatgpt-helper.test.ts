@@ -80,6 +80,8 @@ describe("matching", () => {
 describe("settings and instructions", () => {
   it("accepts only Custom GPT links", () => {
     expect(isGptUrl("https://chatgpt.com/g/g-abc123-craftvik-product-studio")).toBe(true);
+    expect(isGptUrl("https://chatgpt.com/g/g-p-6b214af832a081918dd9aa6e29cdd62a/project")).toBe(true);
+    expect(isGptUrl("https://chatgpt.com/g/g-p-abc/other")).toBe(false);
     expect(isGptUrl("https://evil.example/g/g-abc")).toBe(false);
     expect(chatgptOpenUrl({ gpt_url: "" })).toBe("https://chatgpt.com/");
     expect(chatgptHelperSettingsSchema.safeParse({ ...DEFAULT_CHATGPT_HELPER, gpt_url: "https://example.com" }).success).toBe(false);

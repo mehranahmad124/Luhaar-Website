@@ -12,7 +12,7 @@
  */
 
 export interface ChatgptHelperSettings {
-  /** Link to the admin's Custom GPT, e.g. https://chatgpt.com/g/g-abc123-craftvik-product-studio */
+  /** Link to the admin's ChatGPT Project or Custom GPT, e.g. https://chatgpt.com/g/g-p-abc123/project */
   gpt_url: string;
   photo_style: string;
   writing_tone: string;
@@ -34,9 +34,12 @@ export const DEFAULT_CHATGPT_HELPER: ChatgptHelperSettings = {
   extra_notes: "",
 };
 
-/** Custom GPT links look like https://chatgpt.com/g/g-<id>-<name>. */
+/**
+ * A ChatGPT Project (https://chatgpt.com/g/g-p-<id>/project) or a Custom GPT
+ * (https://chatgpt.com/g/g-<id>-<name>): both keep the instructions, so the admin only pastes the photo.
+ */
 export function isGptUrl(value: string): boolean {
-  return /^https:\/\/(chatgpt\.com|chat\.openai\.com)\/g\/g-[A-Za-z0-9_-]+\/?(\?.*)?$/.test(value.trim());
+  return /^https:\/\/(chatgpt\.com|chat\.openai\.com)\/g\/g-[A-Za-z0-9_-]+(\/project)?\/?(\?.*)?$/.test(value.trim());
 }
 
 /** Where "Send to ChatGPT" goes: the Custom GPT when set, otherwise a new ChatGPT chat. */
@@ -58,7 +61,7 @@ export function buildGptInstructions(settings: ChatgptHelperSettings, ctx: Instr
   const specs = ctx.specs.length ? ctx.specs.map((s) => `"${s.label}"${UNIT_HINT[s.unit_kind]}`).join(", ") : "(none defined yet)";
   const categories = ctx.categories.length ? ctx.categories.map((c) => `"${c}"`).join(", ") : "(none defined yet)";
   const extra = settings.extra_notes.trim();
-  return `You are the product studio for ${ctx.brandName}${ctx.brandDescription ? ` — ${ctx.brandDescription.trim()}` : ""}.
+  return `You are the product studio for ${ctx.brandName}${ctx.brandDescription ? ` — ${ctx.brandDescription.trim().replace(/[.\s]+$/, "")}` : ""}.
 
 The user sends one photo of a single product, usually with no text. Always do BOTH steps below, in this order, without asking questions first.
 
