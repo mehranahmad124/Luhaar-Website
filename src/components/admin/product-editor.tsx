@@ -242,13 +242,14 @@ export function ProductEditor({
       setValue("specs", { ...prev.specs, ...specValues }, opts);
       filled.push(`${Object.keys(specValues).length} specification(s)`);
     }
-    // Alt text: fill photos that have none (the ChatGPT photo pasted next gets it too).
+    // Alt text: fill photos that have none or only the product name (the ChatGPT photo pasted next gets it too).
     if (a.alt_text) {
       setAiAlt(a.alt_text);
-      const missing = prev.images.filter((i) => !i.alt_text);
+      const missing = prev.images.filter((i) => !i.alt_text || i.alt_text === prev.name.trim());
       if (missing.length) {
         void Promise.all(missing.map((i) => updateMediaAlt(i.id, a.alt_text))).then((results) => {
-          if (results.every((r) => r.ok)) setValue("images", getValues("images").map((i) => (i.alt_text ? i : { ...i, alt_text: a.alt_text })), opts);
+          const ids = new Set(missing.map((i) => i.id));
+          if (results.every((r) => r.ok)) setValue("images", getValues("images").map((i) => (ids.has(i.id) ? { ...i, alt_text: a.alt_text } : i)), opts);
         });
         filled.push("alt text");
       }
@@ -278,9 +279,11 @@ export function ProductEditor({
     try {
       const asset = await uploadImage(named, { folder: "products" });
       let alt = asset.alt_text;
-      if (!alt && aiAlt) {
-        const r = await updateMediaAlt(asset.id, aiAlt);
-        if (r.ok) alt = aiAlt;
+      // ChatGPT's alt text, or the product name until the details are pasted (they then replace it).
+      const wantedAlt = aiAlt || getValues("name").trim();
+      if (!alt && wantedAlt) {
+        const r = await updateMediaAlt(asset.id, wantedAlt);
+        if (r.ok) alt = wantedAlt;
       }
       const current = getValues("images").filter((i) => i.id !== asset.id);
       setValue("images", [{ id: asset.id, path: asset.path, alt_text: alt }, ...current], { shouldDirty: true });
