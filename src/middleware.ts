@@ -31,8 +31,15 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  const { data } = await supabase.auth.getUser();
-  if (!data.user && !isPublicAdminPath) {
+  // Supabase can occasionally be slow. Rather than hang until the platform gives up with a 504,
+  // stop waiting after a few seconds and let the request through: every admin page and action
+  // checks the signed-in user again on the server before showing or changing anything.
+  const result = await Promise.race([
+    supabase.auth.getUser().then(({ data }) => ({ user: data.user })),
+    new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 8000)),
+  ]).catch(() => ({ user: null }));
+  if (result === "timeout") return response;
+  if (!result.user && !isPublicAdminPath) {
     const login = new URL("/admin/login", request.url);
     if (pathname !== "/admin") login.searchParams.set("next", pathname);
     return NextResponse.redirect(login);

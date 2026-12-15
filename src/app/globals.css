@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* "dark:" styles follow the admin portal's own dark-mode switch (the .dark class), not the computer's setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ───────────────────────────────────────────────────────────────────────────
    Craftvik design tokens
    Brand colours can be overridden at runtime from Admin → Settings → Branding

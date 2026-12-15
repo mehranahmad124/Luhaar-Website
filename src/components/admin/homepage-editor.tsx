@@ -173,7 +173,7 @@ export function HomepageEditor({
 
       {tab === "sections" && (
         <div role="tabpanel" aria-label="Sections" className="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
-          <fieldset disabled={!canWrite} className="lg:sticky lg:top-24">
+          <fieldset disabled={!canWrite} className="min-w-0 lg:sticky lg:top-24">
             <div className="mb-2 flex items-center justify-between px-1">
               <p className="text-xs font-semibold tracking-wide text-admin-muted uppercase">Page sections</p>
               <p className="text-xs text-admin-muted">Drag to reorder</p>
@@ -194,7 +194,7 @@ export function HomepageEditor({
                     aria-current={selected?.id === s.id ? "true" : undefined}
                     className={cn("flex min-w-0 flex-1 items-center gap-2.5 rounded px-1 py-0.5 text-left", selected?.id === s.id && "font-semibold")}
                   >
-                    <SectionSketch type={s.type} className={cn("w-12 shrink-0 rounded-sm border border-admin-border", !s.is_enabled && "opacity-35 grayscale")} />
+                    <MiniSketch type={s.type} size="sm" className={cn(!s.is_enabled && "opacity-35 grayscale")} />
                     <span className={cn("min-w-0 truncate text-sm", !s.is_enabled && "text-admin-muted")}>{HOMEPAGE_SECTION_LABELS[s.type]}</span>
                     {selected?.id === s.id && <span className="ml-auto h-5 w-1 shrink-0 rounded-full bg-admin-accent" aria-hidden />}
                   </button>
@@ -207,9 +207,9 @@ export function HomepageEditor({
           {selected && (
             <section aria-label={`${HOMEPAGE_SECTION_LABELS[selected.type]} settings`} className="admin-card overflow-hidden">
               <div className="flex flex-wrap items-center gap-4 border-b border-admin-border bg-admin-hover/40 px-5 py-4">
-                <SectionSketch type={selected.type} className="w-24 shrink-0 rounded border border-admin-border" />
+                <MiniSketch type={selected.type} size="lg" />
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-base font-semibold">{HOMEPAGE_SECTION_LABELS[selected.type]}</h2>
+                  <h2 className="font-serif text-lg font-semibold">{HOMEPAGE_SECTION_LABELS[selected.type]}</h2>
                   <p className="text-xs text-admin-muted">{SECTION_DESCRIPTIONS[selected.type]}</p>
                 </div>
                 <label className="flex items-center gap-2 text-sm">
@@ -602,5 +602,18 @@ function Switch({ checked, onChange, label, disabled }: { checked: boolean; onCh
     >
       <span className={cn("inline-block h-4 w-4 rounded-full bg-white shadow transition-transform", checked ? "translate-x-[1.125rem]" : "translate-x-0.5")} />
     </button>
+  );
+}
+
+/** A section drawing shrunk to a small thumbnail (the drawings are designed at 160px wide). */
+function MiniSketch({ type, size, className }: { type: HomepageSection["type"]; size: "sm" | "lg"; className?: string }) {
+  const box = size === "sm" ? "h-9 w-14" : "h-[4.5rem] w-28";
+  const scale = size === "sm" ? "scale-[0.35]" : "scale-[0.7]";
+  return (
+    <span className={cn("relative block shrink-0 overflow-hidden rounded-sm border border-admin-border bg-[#F5F1E8]", box, className)} aria-hidden>
+      <span className={cn("absolute top-1/2 left-1/2 block w-[160px] -translate-x-1/2 -translate-y-1/2", scale)}>
+        <SectionSketch type={type} />
+      </span>
+    </span>
   );
 }
