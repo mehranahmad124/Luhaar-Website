@@ -9,6 +9,7 @@ import { AlertTriangle, Eye, ImagePlus, Loader2, Trash2, X } from "lucide-react"
 import { saveProduct, suggestProductCodes, trashProducts } from "@/lib/admin/actions/products";
 import { updateMediaAlt, type MediaAsset } from "@/lib/admin/actions/media";
 import type { CategoryOption, SpecDefinition } from "@/lib/admin/queries";
+import { fitPhotoToFrame } from "@/lib/photo-frame";
 import { slugify } from "@/lib/utils";
 import { Card, Field, Notice } from "@/components/admin/ui";
 import { ConfirmButton, SerpPreview, SortableList, useUnsavedChanges } from "@/components/admin/client-ui";
@@ -268,7 +269,9 @@ export function ProductEditor({
     toast.info("ChatGPT's details were removed. Photos you added are kept.");
   };
 
-  const addChatgptPhoto = async (file: File) => {
+  const addChatgptPhoto = async (original: File) => {
+    // Resize to the website's 4:5 product frame (padded with the photo's own background, never cropped).
+    const file = await fitPhotoToFrame(original).catch(() => original);
     const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") ?? "png";
     const base = slugify(getValues("name") || getValues("sku") || "product") || "product";
     const named = new File([file], `${base}-chatgpt-${Date.now()}.${ext}`, { type: file.type });

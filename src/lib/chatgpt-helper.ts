@@ -127,7 +127,7 @@ function photoStep(designs: { label: string; prompt: string }[]): string {
   const rules = `- Keep the product exactly as it is: same shape, proportions, handle, engravings, patterns, colours, number of parts. Do not add, remove or "improve" any part of the product. No text, logos or watermarks.
 - Completely remove and replace the original background and surroundings. Do not keep any part of the original background.
 - Product only: no people, models, hands or bodies wearing or holding it.
-- Whole product visible and centred, sharp focus, realistic, square or 4:5 format.`;
+- Whole product visible and centred, sharp focus, realistic, portrait 4:5 format (e.g. 1024x1280, the shape of the website's product frame), with clear space around the product on every side so nothing touches the edges.`;
   if (designs.length === 1) {
     return `STEP 2 — PRODUCT PHOTO
 Then create one new photograph of the SAME product from the user's photo.
