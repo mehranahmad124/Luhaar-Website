@@ -15,40 +15,55 @@ import { productSchema, type ProductData } from "@/lib/validation/admin";
 const id = z.string().uuid();
 
 async function syncRelations(db: SupabaseClient, productId: string, data: ProductData) {
-  // Additional categories
-  await db.from("product_categories").delete().eq("product_id", productId);
-  const extra = [...new Set(data.extra_category_ids)].filter((c) => c !== data.primary_category_id);
-  if (extra.length) {
-    const { error } = await db.from("product_categories").insert(extra.map((category_id) => ({ product_id: productId, category_id })));
-    if (error) dbError(error, "Saving categories");
-  }
+  // The four kinds of links are independent, so they are replaced at the same time (much faster on a distant database).
+  await Promise.all([
+    // Additional categories
+    replaceRows(db, "product_categories", productId, [...new Set(data.extra_category_ids)].filter((c) => c !== data.primary_category_id).map((category_id) => ({ product_id: productId, category_id })), "Saving categories"),
+    // Images (order = position, first = primary)
+    replaceRows(
+      db,
+      "product_images",
+      productId,
+      data.images
+        .filter((img, i, arr) => arr.findIndex((x) => x.media_id === img.media_id) === i)
+        .map((img, position) => ({ product_id: productId, media_id: img.media_id, position, is_primary: position === 0 })),
+      "Saving images",
+    ),
+    // Specifications (only filled values are stored, so empty fields are never shown)
+    replaceRows(
+      db,
+      "product_specifications",
+      productId,
+      data.specs
+        .filter((s) => s.value_text || s.value_number !== null)
+        .map((s) => ({ product_id: productId, definition_id: s.definition_id, value_text: s.value_number !== null ? null : s.value_text, value_number: s.value_number, unit: s.value_number !== null ? s.unit : null })),
+      "Saving specifications",
+    ),
+    syncTags(db, productId, data.tags),
+  ]);
+}
 
-  // Images (order = position, first = primary)
-  await db.from("product_images").delete().eq("product_id", productId);
-  const images = data.images.filter((img, i, arr) => arr.findIndex((x) => x.media_id === img.media_id) === i);
-  if (images.length) {
-    const { error } = await db.from("product_images").insert(images.map((img, position) => ({ product_id: productId, media_id: img.media_id, position, is_primary: position === 0 })));
-    if (error) dbError(error, "Saving images");
-  }
+/** Replaces all of a product's rows in one link table. */
+async function replaceRows(db: SupabaseClient, table: string, productId: string, rows: Record<string, unknown>[], what: string) {
+  const del = await db.from(table).delete().eq("product_id", productId);
+  if (del.error) dbError(del.error, what);
+  if (!rows.length) return;
+  const { error } = await db.from(table).insert(rows);
+  if (error) dbError(error, what);
+}
 
-  // Specifications (only filled values are stored, so empty fields are never shown)
-  await db.from("product_specifications").delete().eq("product_id", productId);
-  const specs = data.specs.filter((s) => s.value_text || s.value_number !== null);
-  if (specs.length) {
-    const { error } = await db.from("product_specifications").insert(specs.map((s) => ({ product_id: productId, definition_id: s.definition_id, value_text: s.value_number !== null ? null : s.value_text, value_number: s.value_number, unit: s.value_number !== null ? s.unit : null })));
-    if (error) dbError(error, "Saving specifications");
-  }
-
-  // Tags
-  await db.from("product_tags").delete().eq("product_id", productId);
-  const tagNames = [...new Map(data.tags.map((t) => [slugify(t), t.trim()])).entries()].filter(([slug]) => slug);
-  if (tagNames.length) {
-    const { data: tags, error } = await db
-      .from("tags")
-      .upsert(tagNames.map(([slug, name]) => ({ slug, name })), { onConflict: "slug" })
-      .select("id");
+async function syncTags(db: SupabaseClient, productId: string, names: string[]) {
+  const tagNames = [...new Map(names.map((t) => [slugify(t), t.trim()])).entries()].filter(([slug]) => slug);
+  const [del, upserted] = await Promise.all([
+    db.from("product_tags").delete().eq("product_id", productId),
+    tagNames.length ? db.from("tags").upsert(tagNames.map(([slug, name]) => ({ slug, name })), { onConflict: "slug" }).select("id") : Promise.resolve({ data: [] as { id: string }[], error: null }),
+  ]);
+  if (del.error) dbError(del.error, "Saving tags");
+  if (upserted.error) dbError(upserted.error, "Saving tags");
+  const tags = (upserted.data ?? []) as { id: string }[];
+  if (tags.length) {
+    const { error } = await db.from("product_tags").insert(tags.map((t) => ({ product_id: productId, tag_id: t.id })));
     if (error) dbError(error, "Saving tags");
-    await db.from("product_tags").insert((tags ?? []).map((t) => ({ product_id: productId, tag_id: t.id })));
   }
 }
 
@@ -153,8 +168,7 @@ export async function saveProduct(productId: string | null, input: unknown): Pro
       saved = created as typeof saved;
     }
 
-    await syncRelations(db, saved.id, data);
-    if (hasSalesColumns) await savePrice(db, saved.id, data);
+    await Promise.all([syncRelations(db, saved.id, data), hasSalesColumns ? savePrice(db, saved.id, data) : null]);
 
     let redirected = false;
     if (existing && wasPublished && existing.slug !== data.slug) {
