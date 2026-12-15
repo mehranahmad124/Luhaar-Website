@@ -93,7 +93,8 @@ Rules:
 STEP 2 — PRODUCT PHOTO
 Then create one new photograph of the SAME product from the user's photo.
 - Keep the product exactly as it is: same shape, proportions, handle, engravings, patterns, colours, number of parts. Do not add, remove or "improve" any part of the product. No text, logos or watermarks.
-- Style: ${settings.photo_style.trim() || DEFAULT_CHATGPT_HELPER.photo_style}
+- Completely remove and replace the original background and surroundings. Do not keep any part of the original background.
+- New style: ${settings.photo_style.trim() || DEFAULT_CHATGPT_HELPER.photo_style}
 - Whole product visible and centred, sharp focus, realistic, square or 4:5 format.
 ${extra ? `\nAlso: ${extra}\n` : ""}
 If the user writes a follow-up like "photo again" or "only the photo", redo only step 2. If they write "details again", redo only step 1.`;
