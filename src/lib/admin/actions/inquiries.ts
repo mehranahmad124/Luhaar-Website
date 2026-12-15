@@ -3,9 +3,10 @@
 import { z } from "zod";
 import { audit, dbError, runAction, UserError, type ActionResult } from "@/lib/admin/core";
 import { sendEmail } from "@/lib/email";
+import { businessNotification } from "@/lib/email/templates";
 import { INQUIRY_BUCKET } from "@/lib/media";
 import { createServiceClient } from "@/lib/supabase/server";
-import { INQUIRY_STATUSES, type InquiryStatus } from "@/lib/types";
+import { INQUIRY_STATUSES, INQUIRY_TYPES, type InquiryStatus, type InquiryType } from "@/lib/types";
 
 const id = z.string().uuid();
 const statusEnum = z.enum(INQUIRY_STATUSES.map((s) => s.value) as [InquiryStatus, ...InquiryStatus[]]);
@@ -89,6 +90,67 @@ export async function replyToInquiry(inquiryId: string, input: unknown): Promise
     if (result.status === "sent") return { ok: true, message: "Reply sent by email", data: { delivery: "sent" } };
     if (result.status === "not_configured") throw new UserError("Email sending is not configured, so the reply was NOT sent. It has been saved in the history — copy it into your email program, or configure the email provider.");
     throw new UserError(`The email provider rejected the reply (${result.error.slice(0, 120)}). It was saved in the history but NOT delivered.`);
+  });
+}
+
+/**
+ * Sends the "new inquiry" notification email to the business inbox again — for inquiries whose
+ * first notification failed. Records the new outcome on the inquiry.
+ */
+export async function resendInquiryNotification(inquiryId: string): Promise<ActionResult> {
+  return runAction("inquiries.write", async (session) => {
+    const { data: inq } = await session.db
+      .from("inquiries")
+      .select("id, reference, full_name, email, company, country, phone, inquiry_type, product_name, product_reference, quantity, message")
+      .eq("id", id.parse(inquiryId))
+      .single();
+    if (!inq) throw new UserError("Inquiry not found.");
+    const { data: settings } = await session.db.from("site_settings").select("value").eq("key", "inquiry").maybeSingle();
+    const to = (settings?.value as { recipient_email?: string } | null)?.recipient_email;
+    if (!to) throw new UserError("No notification email address is set. Add one in Website Settings → Inquiries.");
+    const { count } = await session.db.from("inquiry_attachments").select("id", { count: "exact", head: true }).eq("inquiry_id", inq.id);
+    const type = (INQUIRY_TYPES.some((t) => t.value === inq.inquiry_type) ? inq.inquiry_type : "general") as InquiryType;
+    const mail = businessNotification({
+      id: inq.id as string,
+      reference: inq.reference as string,
+      fullName: inq.full_name as string,
+      email: inq.email as string,
+      company: (inq.company as string | null) ?? undefined,
+      country: inq.country as string,
+      phone: (inq.phone as string | null) ?? undefined,
+      inquiryType: type,
+      productName: (inq.product_name as string | null) ?? undefined,
+      productReference: (inq.product_reference as string | null) ?? undefined,
+      quantity: (inq.quantity as string | null) ?? undefined,
+      message: inq.message as string,
+      hasAttachment: (count ?? 0) > 0,
+    });
+    const result = await sendEmail({ to, subject: mail.subject, text: mail.text, replyTo: inq.email as string });
+    const { error } = await session.db
+      .from("inquiries")
+      .update({ notification_status: result.status, notification_error: result.status === "sent" ? null : result.error.slice(0, 500) })
+      .eq("id", inq.id);
+    if (error) dbError(error, "Recording the email result");
+    await audit(session, "inquiry.notification_resend", "inquiry", inquiryId, { delivery: result.status });
+    if (result.status === "sent") return { ok: true, message: `Notification email sent to ${to}` };
+    if (result.status === "not_configured") throw new UserError("Email sending is not configured, so nothing was sent.");
+    throw new UserError(`The email provider rejected it again (${result.error.slice(0, 140)}).`);
+  });
+}
+
+/** Clears a failed notification without sending anything (for test inquiries or ones already handled). */
+export async function dismissInquiryNotification(inquiryId: string): Promise<ActionResult> {
+  return runAction("inquiries.write", async (session) => {
+    const who = session.profile.full_name || session.profile.email;
+    const when = new Date().toISOString().slice(0, 10);
+    const { error } = await session.db
+      .from("inquiries")
+      .update({ notification_status: "skipped", notification_error: `Failed notification dismissed by ${who} on ${when} — no email was sent.` })
+      .eq("id", id.parse(inquiryId))
+      .in("notification_status", ["failed", "not_configured", "pending"]);
+    if (error) dbError(error, "Dismissing the notification");
+    await audit(session, "inquiry.notification_dismiss", "inquiry", inquiryId);
+    return { ok: true, message: "Failed notification dismissed" };
   });
 }
 

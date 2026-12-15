@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Paperclip } from "lucide-react";
-import { addInquiryNote, assignInquiry, getAttachmentUrl, logExternalReply, replyToInquiry, setInquiryRead, setInquiryStatus, trashInquiries } from "@/lib/admin/actions/inquiries";
+import { addInquiryNote, assignInquiry, dismissInquiryNotification, getAttachmentUrl, logExternalReply, replyToInquiry, resendInquiryNotification, setInquiryRead, setInquiryStatus, trashInquiries } from "@/lib/admin/actions/inquiries";
 import { INQUIRY_STATUSES } from "@/lib/types";
 import { formatDateTime } from "@/lib/utils";
 import { Field } from "@/components/admin/ui";
@@ -159,6 +159,27 @@ export function InquiryReply({ id, reference, name }: { id: string; reference: s
           Record a reply sent elsewhere
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Buttons shown when the business notification email for an inquiry failed. */
+export function NotificationRetry({ id }: { id: string }) {
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const run = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) =>
+    start(async () => {
+      toast.result(await fn());
+      router.refresh();
+    });
+  return (
+    <div className="flex flex-wrap gap-2 pt-1">
+      <button type="button" className="admin-btn-secondary" disabled={pending} onClick={() => run(() => resendInquiryNotification(id))}>
+        {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Resend email
+      </button>
+      <button type="button" className="admin-btn-ghost text-admin-muted" disabled={pending} onClick={() => run(() => dismissInquiryNotification(id))} title="Clear the warning without sending an email">
+        Dismiss
+      </button>
     </div>
   );
 }

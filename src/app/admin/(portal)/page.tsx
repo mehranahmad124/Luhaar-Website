@@ -29,7 +29,9 @@ export default async function Dashboard() {
     db.from("products").select("id, name, sku, status, updated_at").is("deleted_at", null).order("updated_at", { ascending: false }).limit(6).then((r) => r.data ?? []),
     canAnalytics ? loadSummary(db, range.from, range.to) : Promise.resolve(null),
   ]);
-  const { count: failedNotifications } = canInquiries ? await db.from("inquiries").select("id", { count: "exact", head: true }).eq("notification_status", "failed").is("deleted_at", null) : { count: 0 };
+  const { data: failedRows, count: failedNotifications } = canInquiries
+    ? await db.from("inquiries").select("id, reference", { count: "exact" }).eq("notification_status", "failed").is("deleted_at", null).order("created_at", { ascending: false }).limit(3)
+    : { data: [], count: 0 };
 
   return (
     <>
@@ -39,7 +41,20 @@ export default async function Dashboard() {
         {!isEmailConfigured() && session.can("settings.read") && (
           <Notice tone="warning">Email delivery is not configured. Inquiries are still saved here, but no notification emails are sent. See the deployment guide to set up the email provider.</Notice>
         )}
-        {(failedNotifications ?? 0) > 0 && <Notice tone="error">{failedNotifications} inquiry notification email(s) failed to send. Open Customer Inquiries to review them.</Notice>}
+        {(failedNotifications ?? 0) > 0 && (
+          <Notice tone="error">
+            {failedNotifications === 1 ? "1 inquiry notification email failed to send" : `${failedNotifications} inquiry notification emails failed to send`}:{" "}
+            {(failedRows ?? []).map((r, i) => (
+              <span key={r.id as string}>
+                {i > 0 && ", "}
+                <Link href={`/admin/inquiries/${r.id}`} className="font-medium underline underline-offset-2">
+                  {r.reference as string}
+                </Link>
+              </span>
+            ))}
+            . Open it to resend the email or dismiss the warning.
+          </Notice>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

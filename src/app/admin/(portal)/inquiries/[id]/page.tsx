@@ -5,7 +5,7 @@ import { isEmailConfigured } from "@/lib/email";
 import { INQUIRY_TYPES } from "@/lib/types";
 import { formatBytes, formatDateTime } from "@/lib/utils";
 import { Card, Notice, PageHeader, StatusBadge } from "@/components/admin/ui";
-import { InquiryActions, InquiryNotes, InquiryReply, AttachmentLink, MarkReadOnOpen } from "@/components/admin/inquiry-detail";
+import { InquiryActions, InquiryNotes, InquiryReply, AttachmentLink, MarkReadOnOpen, NotificationRetry } from "@/components/admin/inquiry-detail";
 
 export const metadata = { title: "Inquiry" };
 
@@ -133,6 +133,7 @@ export default async function InquiryPage({ params }: { params: Promise<{ id: st
                 </dd>
               </div>
               {inq.notification_error && <p className="text-xs text-admin-muted">{inq.notification_error}</p>}
+              {canWrite && ["failed", "not_configured", "pending"].includes(inq.notification_status as string) && <NotificationRetry id={inq.id as string} />}
               <div className="flex items-center justify-between">
                 <dt>Customer acknowledgment</dt>
                 <dd>
