@@ -126,6 +126,7 @@ Follow-ups: "photo again" = redo only step 2; "details again" = redo only step 1
 function photoStep(designs: { label: string; prompt: string }[]): string {
   const rules = `- Keep the product exactly as it is: same shape, proportions, handle, engravings, patterns, colours, number of parts. Do not add, remove or "improve" any part of the product. No text, logos or watermarks.
 - Completely remove and replace the original background and surroundings. Do not keep any part of the original background.
+- Product only: no people, models, hands or bodies wearing or holding it.
 - Whole product visible and centred, sharp focus, realistic, square or 4:5 format.`;
   if (designs.length === 1) {
     return `STEP 2 — PRODUCT PHOTO
@@ -134,7 +135,7 @@ ${rules}
 - Style: ${designs[0]!.prompt}`;
   }
   return `STEP 2 — PRODUCT PHOTOS (${designs.length} DESIGNS)
-Then create ${designs.length} separate photographs of the SAME product from the user's photo, so the user can pick the one they like. Generate each design as its own separate image, one after another, in this order. NEVER combine designs into one image, grid, collage or split screen, and never write a label or any text inside an image.
+Then create ${designs.length} separate photographs of the SAME product from the user's photo, so the user can pick the one they like. Generate each design as its own separate image, one after another, in this order: use the image generator once per design, each time with that design's description as the prompt. NEVER combine designs into one image, grid, collage or split screen, and never write a label or any text inside an image.
 ${designs.map((d, i) => `Design ${i + 1} — ${d.label}: ${d.prompt}`).join("\n")}
 Rules for every design:
 ${rules}
@@ -297,4 +298,16 @@ export function matchSpecs(specs: Record<string, string>, defs: SpecDef[]): { va
     values[def.id] = { value_text: "", value_number: m[1]!.replace(",", "."), unit: def.unit_kind === "none" ? "" : unit! };
   }
   return { values, skipped };
+}
+
+/**
+ * A follow-up message the admin can paste into the same ChatGPT chat when the photos came out wrong
+ * (a collage, people, or the wrong styles). Asked for in the chat itself, ChatGPT follows the designs reliably.
+ */
+export function buildDesignsRequest(settings: Pick<ChatgptHelperSettings, "photo_designs" | "photo_style">): string {
+  const designs = photoDesigns(settings);
+  const list = designs.map((d, i) => `${i + 1}) ${d.label}: ${d.prompt}`).join("\n");
+  return designs.length === 1
+    ? `Photo again, of the same product exactly as it is, product only (no people), original background completely replaced, no text in the image:\n${list}`
+    : `Photo again in ${designs.length} designs. Create ${designs.length} separate images, one after another, one per design (not a collage, no text in the images), of the same product exactly as it is, product only (no people), original background completely replaced in each:\n${list}`;
 }

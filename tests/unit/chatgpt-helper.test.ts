@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGptInstructions, chatgptOpenUrl, DEFAULT_CHATGPT_HELPER, isGptUrl, matchCategory, matchSpecs, MAX_PHOTO_DESIGNS, parseChatgptAnswer, PHOTO_STYLES, photoDesigns, type SpecDef } from "@/lib/chatgpt-helper";
+import { buildDesignsRequest, buildGptInstructions, chatgptOpenUrl, DEFAULT_CHATGPT_HELPER, isGptUrl, matchCategory, matchSpecs, MAX_PHOTO_DESIGNS, parseChatgptAnswer, PHOTO_STYLES, photoDesigns, type SpecDef } from "@/lib/chatgpt-helper";
 import { chatgptHelperSettingsSchema } from "@/lib/validation/admin";
 
 const REPLY = `Here are the product details:
@@ -135,5 +135,15 @@ describe("photo designs", () => {
     const s = { ...DEFAULT_CHATGPT_HELPER, photo_designs: ["white", "dark", "forge"], photo_style: "x".repeat(600), extra_notes: "y".repeat(1000), writing_tone: "z".repeat(400) };
     const many = { brandName: "Craftvik", brandDescription: "d".repeat(500), categories: Array.from({ length: 12 }, (_, i) => `Category ${i}`), specs: Array.from({ length: 15 }, (_, i) => ({ label: `Spec ${i}`, value_type: "text" as const, unit_kind: "none" as const })) };
     expect(buildGptInstructions(s, many).length).toBeLessThan(8000);
+  });
+});
+
+describe("designs request", () => {
+  it("lists every design for a follow-up message", () => {
+    const text = buildDesignsRequest({ photo_designs: ["white", "forge"], photo_style: "" });
+    expect(text).toContain("Create 2 separate images");
+    expect(text).toContain("1) White studio:");
+    expect(text).toContain("2) Blacksmith forge:");
+    expect(buildDesignsRequest({ photo_designs: ["wood"], photo_style: "" })).toMatch(/^Photo again, of the same product/);
   });
 });

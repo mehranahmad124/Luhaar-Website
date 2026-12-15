@@ -3,8 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- admin thumbnail */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ClipboardPaste, Loader2, Send, Sparkles, Undo2 } from "lucide-react";
-import { buildOneOffPrompt, chatgptOpenUrl, isGptUrl, parseChatgptAnswer, photoDesigns, type ChatgptAnswer, type ChatgptHelperSettings, type InstructionContext } from "@/lib/chatgpt-helper";
+import { ClipboardPaste, Loader2, RefreshCw, Send, Sparkles, Undo2 } from "lucide-react";
+import { buildDesignsRequest, buildOneOffPrompt, chatgptOpenUrl, isGptUrl, parseChatgptAnswer, photoDesigns, type ChatgptAnswer, type ChatgptHelperSettings, type InstructionContext } from "@/lib/chatgpt-helper";
 import { cloudinaryTransform, isCloudinaryPath, mediaUrl } from "@/lib/media";
 import { Card } from "@/components/admin/ui";
 import { thumbUrl } from "@/components/admin/media";
@@ -153,6 +153,15 @@ export function ChatgptHelperPanel({
     }
   };
 
+  const copyDesignsRequest = async () => {
+    try {
+      await navigator.clipboard.writeText(buildDesignsRequest(settings));
+      toast.success("Copied. In the same ChatGPT chat press Ctrl+V, then Enter.");
+    } catch {
+      toast.error("Could not copy the message.");
+    }
+  };
+
   const pasteButton = async () => {
     try {
       const items = await navigator.clipboard.read();
@@ -220,12 +229,23 @@ export function ChatgptHelperPanel({
             <button type="button" className="admin-btn-secondary" onClick={() => void pasteButton()} disabled={uploading}>
               {uploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ClipboardPaste className="h-4 w-4" aria-hidden />} {uploading ? "Adding photo…" : "Paste from ChatGPT"}
             </button>
+            <button
+              type="button"
+              className="admin-btn-ghost"
+              onClick={() => void copyDesignsRequest()}
+              title="If ChatGPT's photos are wrong (one collage, people, or other styles), paste this into the same chat"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden /> {designCount > 1 ? "Ask for designs again" : "Ask for photo again"}
+            </button>
             {canUndo && (
               <button type="button" className="admin-btn-ghost" onClick={onUndo}>
                 <Undo2 className="h-4 w-4" aria-hidden /> Undo fill
               </button>
             )}
           </div>
+          <p className="admin-help">
+            Photos not right (one collage, people, wrong styles)? Click <strong>{designCount > 1 ? "Ask for designs again" : "Ask for photo again"}</strong>, paste it in the same ChatGPT chat and press Enter.
+          </p>
           {!hasGpt && (
             <p className="admin-help">
               Tip: set up a ChatGPT project once and you will only need Ctrl+V and Enter in ChatGPT.{" "}
