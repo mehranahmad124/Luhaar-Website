@@ -41,7 +41,7 @@ export default async function LineSheetPage({ params }: { params: Params }) {
   return (
     <div className="site-container py-10 print:p-0">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4 print:hidden">
-        <Link href={`/collections/${category.slug}`} className="text-sm text-iron link-underline">
+        <Link href={`/collections/${category.slug}`} className="inline-flex min-h-10 items-center text-sm text-iron link-underline">
           ← Back to {category.name}
         </Link>
         <div className="flex items-center gap-4">

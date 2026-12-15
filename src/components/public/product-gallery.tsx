@@ -86,7 +86,7 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
   };
 
   return (
-    <div className="lg:sticky lg:top-28">
+    <div className="md:sticky md:top-24 lg:top-28">
       <div className="relative border border-line bg-soft-white">
         <button
           type="button"
@@ -101,7 +101,7 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
             fill
             priority={index === 0}
             fetchPriority={index === 0 ? "high" : undefined}
-            sizes="(min-width: 1024px) 50vw, 100vw"
+            sizes="(min-width: 768px) 50vw, 100vw"
             unoptimized={current.path.endsWith(".svg")}
             className="object-cover"
             style={{ objectPosition: objectPosition(current) }}

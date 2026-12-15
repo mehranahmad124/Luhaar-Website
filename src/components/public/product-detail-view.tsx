@@ -53,12 +53,12 @@ export function ProductDetailView({ product, settings, related, pager = null, is
           {pager && product.category && <ProductPager pager={pager} collection={product.category.name} />}
         </div>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 print:mt-0 print:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] print:gap-8 print:text-[0.92rem]">
+        <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 print:mt-0 print:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] print:gap-8 print:text-[0.92rem]">
           <ProductGallery images={product.images} productName={product.name} />
 
           <div>
             {product.category && (
-              <Link href={`/collections/${product.category.slug}`} className="eyebrow hover:underline">
+              <Link href={`/collections/${product.category.slug}`} className="eyebrow inline-flex min-h-6 items-center hover:underline">
                 {product.category.name}
               </Link>
             )}

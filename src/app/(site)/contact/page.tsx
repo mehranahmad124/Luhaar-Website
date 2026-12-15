@@ -28,12 +28,12 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       />
       <div className="site-container grid gap-12 pb-[var(--spacing-section)] lg:grid-cols-[1fr_1.6fr] lg:gap-16">
         <aside aria-label="Contact details" className="space-y-8">
-          {page?.featured && <ForgedImage image={page.featured} ratio="4/3" sizes="(min-width: 1024px) 35vw, 100vw" priority />}
+          {page?.featured && <ForgedImage image={page.featured} ratio="4/3" sizes="35vw" className="hidden lg:block" />}
           {page?.body && <Prose markdown={page.body} />}
           <ul className="space-y-5 border-t border-line pt-8">
             {business.email && (
               <ContactRow icon={<Mail className="h-4 w-4" aria-hidden />} label="Email">
-                <a href={`mailto:${business.email}`} className="link-underline break-all">
+                <a href={`mailto:${business.email}`} className="link-underline inline-flex min-h-6 items-center break-all">
                   {business.email}
                 </a>
               </ContactRow>

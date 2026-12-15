@@ -16,7 +16,7 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="hidden lg:block">
-      <ul className="flex items-center gap-1">
+      <ul className="flex items-center gap-0.5 xl:gap-1">
         {items.map((item) =>
           item.children.length > 0 ? (
             <Dropdown key={item.id} item={item} active={isActive(pathname, item.url)} pathname={pathname} />
@@ -39,7 +39,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       rel={item.openInNewTab ? "noopener noreferrer" : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative inline-flex h-10 items-center px-2.5 text-[0.9rem] xl:px-3 whitespace-nowrap tracking-[0.01em] text-iron transition-colors hover:text-charcoal",
+        "relative inline-flex h-10 items-center px-2 text-[0.875rem] xl:px-3 xl:text-[0.9rem] whitespace-nowrap tracking-[0.01em] text-iron transition-colors hover:text-charcoal",
         "after:absolute after:inset-x-3 after:bottom-1.5 after:h-px after:origin-left after:scale-x-0 after:bg-bronze after:transition-transform after:duration-300",
         "hover:after:scale-x-100",
         active && "text-charcoal after:scale-x-100",
