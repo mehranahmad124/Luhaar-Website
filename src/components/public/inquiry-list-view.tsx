@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { Check, ClipboardList, Columns3, Link2, X } from "lucide-react";
-import { COMPARE_MAX, compareUrl, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, type InquiryListItem } from "@/lib/inquiry-list";
+import { Check, ClipboardList, Columns3, Download, Link2, X } from "lucide-react";
+import { COMPARE_MAX, compareUrl, inquiryListCsv, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, type InquiryListItem } from "@/lib/inquiry-list";
 import { addInquiryItems, clearInquiryList, removeInquiryItem, useInquiryList } from "@/lib/inquiry-list-store";
 import { InquiryForm } from "@/components/public/inquiry-form";
 import { RecentlyViewed } from "@/components/public/recently-viewed";
@@ -146,6 +146,26 @@ function ShareListButton({ items }: { items: InquiryListItem[] }) {
   );
 }
 
+function DownloadListButton({ items }: { items: InquiryListItem[] }) {
+  const download = () => {
+    const blob = new Blob([inquiryListCsv(items, window.location.origin)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `inquiry-list-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <button type="button" onClick={download} className="inline-flex min-h-11 items-center gap-2 text-sm text-iron hover:text-charcoal">
+      <Download className="h-4 w-4" aria-hidden />
+      <span className="link-underline">Download as spreadsheet</span>
+    </button>
+  );
+}
+
 function FullList({ items, sent, onSent }: { items: InquiryListItem[]; sent: boolean; onSent: () => void }) {
   return (
     <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
@@ -180,6 +200,7 @@ function FullList({ items, sent, onSent }: { items: InquiryListItem[]; sent: boo
             </Link>
           )}
           {items.length > 0 && <ShareListButton items={items} />}
+          {items.length > 0 && <DownloadListButton items={items} />}
         </div>
       </section>
 

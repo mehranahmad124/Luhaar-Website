@@ -17,6 +17,8 @@ import { SpecList } from "@/components/public/spec-list";
 import { ProductPager } from "@/components/public/product-pager";
 import type { CollectionPager } from "@/lib/catalog";
 import { CopyReference } from "@/components/public/copy-reference";
+import { SizeGuide } from "@/components/public/size-guide";
+import { sizeGuideFor } from "@/lib/size-guide";
 
 /** Product detail layout shared by the public page and the staff preview (`isPreview`: drafts are never recorded as viewed). */
 export function ProductDetailView({ product, settings, related, pager = null, isPreview = false }: { product: ProductDetail; settings: PublicSettings; related: ProductCard[]; pager?: CollectionPager<ProductCard> | null; isPreview?: boolean }) {
@@ -28,6 +30,7 @@ export function ProductDetailView({ product, settings, related, pager = null, is
     { title: "Care instructions", body: product.careInstructions },
     { title: "Customisation", body: product.customizationAvailable ? product.customizationNotes || "This piece can be adapted on request. Describe the changes you would like in your inquiry." : "" },
   ].filter((d) => d.body.trim());
+  const sizeGuide = sizeGuideFor(product.categoryTrail.map((c) => c.slug), product.name);
 
   return (
     <>
@@ -107,6 +110,7 @@ export function ProductDetailView({ product, settings, related, pager = null, is
                 <Prose markdown={d.body} className="pb-5 text-[0.95rem]" />
               </details>
             ))}
+            {sizeGuide && <SizeGuide kind={sizeGuide} />}
             {/* Closed <details> print empty, so the spec sheet gets an always-open copy. */}
             {details.map((d) => (
               <section key={d.title} className="mt-6 hidden print:mt-5 print:block">

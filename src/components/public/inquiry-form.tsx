@@ -10,6 +10,7 @@ import { INQUIRY_TYPES, type InquiryType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { clearDraft, cleanDraft, DRAFT_FIELDS, differsFrom, draftKey, loadDraft, saveDraft } from "@/lib/inquiry-draft";
 import { QUESTION_STARTERS, toggleQuestion } from "@/lib/inquiry-starters";
+import { SIZE_EVENT, withSizeLine } from "@/lib/size-guide";
 
 interface Props {
   defaultType?: InquiryType;
@@ -95,6 +96,16 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
     reset(clearedValues());
     setRestored(false);
   };
+
+  // A size chosen in the size guide on the same page goes into the message.
+  useEffect(() => {
+    const onSize = (e: Event) => {
+      const line = (e as CustomEvent<string>).detail;
+      if (typeof line === "string") setValue("message", withSizeLine(getValues("message") ?? "", line), { shouldDirty: true });
+    };
+    window.addEventListener(SIZE_EVENT, onSize);
+    return () => window.removeEventListener(SIZE_EVENT, onSize);
+  }, [getValues, setValue]);
 
   useEffect(() => {
     if (status.kind === "success") successRef.current?.focus();

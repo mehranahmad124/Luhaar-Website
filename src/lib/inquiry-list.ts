@@ -78,3 +78,18 @@ export function compareRows(products: { specs: { key: string; label: string; val
     return { key, label, values, same: values.every((v) => v.toLowerCase() === values[0]?.toLowerCase()) };
   });
 }
+
+const csvCell = (v: string) => {
+  // A leading = + - @ would run as a formula in a spreadsheet; quote everything for commas and line breaks.
+  const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
+/**
+ * The list as a spreadsheet (CSV with a byte-order mark so Excel reads accents correctly), with
+ * an empty Quantity column for the buyer to fill in.
+ */
+export function inquiryListCsv(items: InquiryListItem[], origin: string): string {
+  const rows = [["#", "Product", "Reference", "Quantity", "Notes", "Link"], ...items.map((i, n) => [String(n + 1), i.name, i.sku, "", "", `${origin}/products/${i.slug}`])];
+  return "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}

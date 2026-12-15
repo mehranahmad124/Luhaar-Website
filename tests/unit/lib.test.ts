@@ -6,11 +6,12 @@ import { isSafeLink, normalisePath, pagePath, safeRedirectPath } from "@/lib/url
 import { clampInt, normaliseWhatsApp, slugify, SLUG_PATTERN, stripMarkdown, timeZoneOffsetMinutes } from "@/lib/utils";
 import { inquirySchema, matchesMagicBytes, safeFilename, validateAttachment } from "@/lib/validation/inquiry";
 import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@/lib/validation/admin";
-import { COMPARE_MAX, compareRows, compareUrl, INQUIRY_LIST_MAX, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
+import { COMPARE_MAX, compareRows, compareUrl, INQUIRY_LIST_MAX, inquiryListCsv, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
 import { cleanDraft, differsFrom } from "@/lib/inquiry-draft";
 import { convertMeasurements, defaultUnits, hasMeasurement } from "@/lib/units";
 import { QUESTION_STARTERS, toggleQuestion } from "@/lib/inquiry-starters";
 import { collectionDescription, fillDescription, productDescription, systemPageTitle } from "@/lib/seo/descriptions";
+import { braceletSizeFor, nearestRingSize, RING_SIZES, sizeGuideFor, withSizeLine } from "@/lib/size-guide";
 
 describe("slugify", () => {
   it("creates URL-safe slugs", () => {
@@ -344,5 +345,51 @@ describe("stripMarkdown", () => {
     expect(stripMarkdown("## Heading\n\n- **Bold** and *italic* and _under_\n- [a link](https://x.y) ![img](a.png)\n> quote\n\n---\n`code`")).toBe(
       "Heading Bold and italic and under a link quote code",
     );
+  });
+});
+
+describe("size guide", () => {
+  it("picks the guide from the collection or name", () => {
+    expect(sizeGuideFor(["rings"], "Rustic Forged Band")).toBe("ring");
+    expect(sizeGuideFor(["bracelets"], "Hammered Iron Cuff")).toBe("bracelet");
+    expect(sizeGuideFor(["hand-forged-knives"], "Hunting Knife")).toBeNull();
+    expect(sizeGuideFor(["pendants-and-amulets"], "Forged Sphere Pendant")).toBeNull();
+    expect(sizeGuideFor(["brooches-and-fibulae"], "Spiral Shawl Pin")).toBeNull();
+  });
+  it("converts ring sizes", () => {
+    const us8 = RING_SIZES.find((s) => s.us === "8")!;
+    expect(us8).toMatchObject({ uk: "P½", eu: 57, diameter: 18.1 });
+  });
+  it("finds the nearest ring size from a diameter or circumference", () => {
+    expect(nearestRingSize(18.1)?.us).toBe("8");
+    expect(nearestRingSize(57)?.us).toBe("8");
+    expect(nearestRingSize(5)).toBeNull();
+    expect(nearestRingSize(Number.NaN)).toBeNull();
+  });
+  it("finds bracelet sizes from a wrist measurement", () => {
+    expect(braceletSizeFor(17)?.label).toBe("M");
+    expect(braceletSizeFor(16.45)?.label).toBe("S");
+    expect(braceletSizeFor(25)).toBeNull();
+  });
+  it("replaces an earlier size line in the message", () => {
+    const once = withSizeLine("Hello", "Ring size: US 7.");
+    expect(withSizeLine(once, "Ring size: US 8.")).toBe("Hello\nRing size: US 8.");
+    expect(withSizeLine("", "Bracelet size: M.")).toBe("Bracelet size: M.");
+  });
+});
+
+describe("inquiry list spreadsheet", () => {
+  it("writes quoted rows and neutralises formulas", () => {
+    const csv = inquiryListCsv([{ slug: "a-ring", name: 'Ring, "wide"', sku: "=HACK()" }], "https://x.y");
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain('"1","Ring, ""wide""","\'=HACK()","","","https://x.y/products/a-ring"');
+  });
+});
+
+describe("ring size chart order", () => {
+  it("lists sizes from smallest to largest", () => {
+    const d = RING_SIZES.map((s) => s.diameter);
+    expect([...d].sort((a, b) => a - b)).toEqual(d);
+    expect(RING_SIZES.map((s) => s.us).slice(0, 3)).toEqual(["4", "4.5", "5"]);
   });
 });
