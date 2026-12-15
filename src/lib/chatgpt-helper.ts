@@ -134,7 +134,7 @@ ${rules}
 - Style: ${designs[0]!.prompt}`;
   }
   return `STEP 2 — PRODUCT PHOTOS (${designs.length} DESIGNS)
-Then create ${designs.length} separate photographs of the SAME product from the user's photo, one image per design, in this order, so the user can pick the one they like:
+Then create ${designs.length} separate photographs of the SAME product from the user's photo, so the user can pick the one they like. Generate each design as its own separate image, one after another, in this order. NEVER combine designs into one image, grid, collage or split screen, and never write a label or any text inside an image.
 ${designs.map((d, i) => `Design ${i + 1} — ${d.label}: ${d.prompt}`).join("\n")}
 Rules for every design:
 ${rules}

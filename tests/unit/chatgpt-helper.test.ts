@@ -108,6 +108,7 @@ describe("photo designs", () => {
     expect(photoDesigns(s).map((d) => d.label)).toEqual(["Dark luxury", "White studio", "Custom"]);
     const text = buildGptInstructions(s, ctx);
     expect(text).toContain("create 3 separate photographs");
+    expect(text).toContain("NEVER combine designs into one image");
     expect(text).toContain("Design 1 — Dark luxury:");
     expect(text).toContain("Design 3 — Custom: On a mossy rock");
     expect(text).toContain('"design 2 again"');
