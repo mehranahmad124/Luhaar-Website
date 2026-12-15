@@ -8,6 +8,7 @@ import type { MediaImage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { VideoSource } from "@/lib/video";
 import { VideoPlayer } from "@/components/public/video-player";
+import { LoadingImage } from "@/components/public/loading-image";
 
 /**
  * Horizontal swipe on touch screens. Returns handlers for the element and a check that tells a
@@ -106,7 +107,8 @@ export function ProductGallery({ images, productName, video = null }: { images: 
           aria-label={`Enlarge image ${index + 1} of ${images.length}`}
         >
           {/* The whole photo is shown, never cropped; spare space is white like a studio background. */}
-          <Image
+          <LoadingImage
+            key={current.path}
             src={mediaUrl(current.path)}
             alt={current.alt || productName}
             fill
@@ -211,14 +213,16 @@ export function ProductGallery({ images, productName, video = null }: { images: 
               }}
             >
               {current && (
-              <Image
+              <LoadingImage
+                key={current.path}
+                light
                 src={mediaUrl(current.path)}
                 alt={current.alt || productName}
                 fill
                 sizes="100vw"
                 quality={90}
                 unoptimized={current.path.endsWith(".svg")}
-                className="object-contain transition-transform duration-200"
+                className="object-contain duration-200"
                 style={{ transform: zoomed ? "scale(2.2)" : "none", transformOrigin: origin }}
               />
               )}

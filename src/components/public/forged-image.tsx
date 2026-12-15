@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { LoadingImage } from "@/components/public/loading-image";
 import { mediaUrl, objectPosition } from "@/lib/media";
 import type { MediaImage } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,8 @@ export function ForgedImage({ image, sizes, ratio, priority, eager, className, i
     <div className={cn("relative overflow-hidden", image && contain ? "bg-white" : "bg-sandstone/50", className)} style={{ aspectRatio: ratio }}>
       {image ? (
         <>
-          <Image
+          <LoadingImage
+            key={image.path}
             src={mediaUrl(image.path)}
             alt={image.alt}
             fill
