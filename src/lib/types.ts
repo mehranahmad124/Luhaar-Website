@@ -165,6 +165,10 @@ export interface PreferenceSettings {
   copyright_text: string;
   default_share_image_id: string | null;
   whatsapp_inquiries: boolean;
+  /** Site-wide message strip above the header; empty text hides it. */
+  announcement_text?: string;
+  announcement_link_label?: string;
+  announcement_link_href?: string;
 }
 
 export interface SeoSettings {

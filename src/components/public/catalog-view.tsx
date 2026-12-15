@@ -7,10 +7,11 @@ import { PRODUCT_SORTS, type CategorySummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AutoSubmitForm } from "@/components/public/auto-submit";
 import { MobileCollapse } from "@/components/public/mobile-collapse";
-import { ProductGrid } from "@/components/public/product-card";
+import { inquiryItemFor, ProductGrid } from "@/components/public/product-card";
 import { JsonLd } from "@/components/public/json-ld";
 import { GridToggle } from "@/components/public/grid-toggle";
 import { itemListJsonLd } from "@/lib/seo/jsonld";
+import { AddAllToList } from "@/components/public/add-all-to-list";
 
 interface Props {
   basePath: string;
@@ -34,6 +35,8 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
   const activeFilters = Object.entries(query.filters);
   const hasConstraints = Boolean(query.query) || activeFilters.length > 0;
   const sorts = query.query ? [{ value: "relevance", label: "Best match" }, ...PRODUCT_SORTS] : PRODUCT_SORTS;
+  // On collection pages: add every piece shown to the inquiry list at once.
+  const addAll = categorySlug && result.items.length > 1 ? <AddAllToList items={result.items.map(inquiryItemFor)} /> : null;
   const firstShown = result.total === 0 ? 0 : (query.page - 1) * perPage + 1;
   const lastShown = Math.min(result.total, query.page * perPage);
 
@@ -121,9 +124,15 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
             </>
           )}
         </p>
-        {result.items.length > 1 && !hasConstraints && <GridToggle />}
+        {result.items.length > 1 && !hasConstraints && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            {addAll}
+            <GridToggle />
+          </div>
+        )}
         {hasConstraints && (
           <div className="flex flex-wrap items-center gap-2">
+            {addAll}
             {result.items.length > 1 && <GridToggle />}
             {activeFilters.map(([key, value]) => {
               const rest = { ...query.filters };

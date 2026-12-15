@@ -1,6 +1,7 @@
 import { absoluteUrl } from "@/lib/env";
 import { mediaUrl } from "@/lib/media";
 import type { ProductDetail, PublicSettings } from "@/lib/types";
+import type { VideoSource } from "@/lib/video";
 import { stripMarkdown, truncate } from "@/lib/utils";
 
 export function organizationJsonLd(settings: PublicSettings) {
@@ -88,5 +89,24 @@ export function itemListJsonLd(products: { name: string; slug: string }[], offse
       url: absoluteUrl(`/products/${p.slug}`),
       name: p.name,
     })),
+  };
+}
+
+/**
+ * VideoObject for a product video, so it can appear in Google's video results. Google needs a
+ * thumbnail: the video's own still, or the product's main photograph.
+ */
+export function productVideoJsonLd(product: ProductDetail, video: VideoSource) {
+  const thumbnail = video.poster ?? (product.image && !product.image.isPlaceholder ? absoluteUrl(mediaUrl(product.image.path)) : null);
+  if (!thumbnail) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: `${product.name} — video`,
+    description: truncate(stripMarkdown(product.shortDescription || product.description || product.name), 300),
+    thumbnailUrl: [thumbnail],
+    uploadDate: product.updatedAt,
+    ...(video.kind === "file" ? { contentUrl: video.src } : { embedUrl: video.embedUrl }),
+    url: absoluteUrl(`/products/${product.slug}`),
   };
 }

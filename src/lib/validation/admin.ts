@@ -242,6 +242,9 @@ export const preferenceSettingsSchema = z.object({
   copyright_text: z.string().trim().max(160),
   default_share_image_id: optionalUuid,
   whatsapp_inquiries: checkbox,
+  announcement_text: z.string().trim().max(160).default(""),
+  announcement_link_label: z.string().trim().max(40).default(""),
+  announcement_link_href: z.union([safeLink, z.literal("")]).default(""),
 });
 export const seoSettingsSchema = z.object({
   title_template: z.string().trim().max(80).refine((v) => v.includes("%s"), "Template must contain %s"),

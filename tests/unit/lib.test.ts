@@ -13,6 +13,7 @@ import { QUESTION_STARTERS, toggleQuestion } from "@/lib/inquiry-starters";
 import { collectionDescription, fillDescription, productDescription, systemPageTitle } from "@/lib/seo/descriptions";
 import { braceletSizeFor, nearestRingSize, RING_SIZES, sizeGuideFor, withSizeLine } from "@/lib/size-guide";
 import { backgroundVideoSrc, parseVideo, videoUrlProblem } from "@/lib/video";
+import { announcementBootScript, announcementId } from "@/lib/announcement";
 
 describe("slugify", () => {
   it("creates URL-safe slugs", () => {
@@ -441,5 +442,19 @@ describe("video links", () => {
     expect(videoUrlProblem("https://x.com/a/status/1")).toMatch(/cannot be embedded/);
     expect(videoUrlProblem("https://example.com/page")).toMatch(/YouTube/);
     expect(parseVideo("javascript:alert(1)")).toBeNull();
+  });
+});
+
+describe("announcement bar", () => {
+  it("gives a new id when the message or link changes", () => {
+    const a = announcementId("Wholesale orders open", "/contact");
+    expect(announcementId("Wholesale orders open", "/contact")).toBe(a);
+    expect(announcementId("Wholesale orders open!", "/contact")).not.toBe(a);
+    expect(announcementId("Wholesale orders open", "/about")).not.toBe(a);
+  });
+  it("boot script only reads storage and sets an attribute", () => {
+    const s = announcementBootScript("abc");
+    expect(s).toContain('localStorage.getItem("craftvik.announcement.v1")==="abc"');
+    expect(s).toContain("data-announcement-closed");
   });
 });

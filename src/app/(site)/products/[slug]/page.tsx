@@ -4,7 +4,8 @@ import { findRedirect, getProductBySlug, getRelatedProducts, getSettings, search
 import { collectionPager } from "@/lib/catalog";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { productDescription } from "@/lib/seo/descriptions";
-import { productJsonLd } from "@/lib/seo/jsonld";
+import { productJsonLd, productVideoJsonLd } from "@/lib/seo/jsonld";
+import { parseVideo } from "@/lib/video";
 import { JsonLd } from "@/components/public/json-ld";
 import { ProductDetailView } from "@/components/public/product-detail-view";
 
@@ -45,10 +46,13 @@ export default async function ProductPage({ params }: { params: Params }) {
     product.category ? searchProducts({ categorySlug: product.category.slug, sort: settings.preferences.default_sort, page: 1, perPage: 100 }) : null,
   ]);
   const pager = collection ? collectionPager(collection.items, product.id) : null;
+  const video = parseVideo(product.videoUrl);
+  const videoLd = video ? productVideoJsonLd(product, video) : null;
   return (
     <>
       <ProductDetailView product={product} settings={settings} related={related} pager={pager} />
       <JsonLd data={productJsonLd(product, settings.business.name)} />
+      {videoLd && <JsonLd data={videoLd} />}
     </>
   );
 }

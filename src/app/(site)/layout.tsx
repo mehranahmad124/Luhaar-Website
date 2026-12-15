@@ -10,6 +10,8 @@ import { SiteFooter } from "@/components/public/site-footer";
 import { JsonLd } from "@/components/public/json-ld";
 import { BackToTop } from "@/components/public/back-to-top";
 import { GRID_BOOT_SCRIPT } from "@/lib/grid-density";
+import { announcementBootScript, announcementId } from "@/lib/announcement";
+import { AnnouncementBar } from "@/components/public/announcement-bar";
 import { GoogleAnalyticsWithConsent, PageViewBeacon } from "@/components/public/analytics";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,6 +50,8 @@ function brandStyle(colors: BrandColors, headingFont: string): string {
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [settings, nav, categories] = await Promise.all([getSettings(), getNavigation(), getCategories()]);
   const { preferences, analytics } = settings;
+  const announcement = preferences.announcement_text?.trim() ?? "";
+  const announcementKey = announcement ? announcementId(announcement, preferences.announcement_link_href) : "";
 
   return (
     <div className="flex min-h-dvh flex-col bg-parchment font-sans text-charcoal">
@@ -78,6 +82,12 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </main>
       ) : (
         <>
+          {announcement && (
+            <>
+              <script dangerouslySetInnerHTML={{ __html: announcementBootScript(announcementKey) }} />
+              <AnnouncementBar id={announcementKey} text={announcement} linkLabel={preferences.announcement_link_label} linkHref={preferences.announcement_link_href} />
+            </>
+          )}
           <SiteHeader name={settings.business.name} logo={settings.logo} items={nav.main} />
           <main id="main" tabIndex={-1} className="flex-1 outline-none">
             {children}

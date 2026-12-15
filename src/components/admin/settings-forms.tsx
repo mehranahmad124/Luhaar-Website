@@ -210,6 +210,21 @@ function PreferencesForm({ initial, media }: { initial: PreferenceSettings; medi
             }}
           />
         </div>
+        <div className="space-y-3 rounded-md border border-admin-border p-3 sm:col-span-2">
+          <p className="text-sm font-medium">Announcement bar</p>
+          <p className="text-xs text-admin-muted">A short message across the top of every page, e.g. “Now taking wholesale orders for 2027”. Leave the message empty to hide it. Visitors can close it; it shows again when you change the message.</p>
+          <Field label="Message" htmlFor="pf-an" error={errors.announcement_text}>
+            <input id="pf-an" maxLength={160} className="admin-input" value={v.announcement_text ?? ""} onChange={(e) => setV({ ...v, announcement_text: e.target.value })} />
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Link text (optional)" htmlFor="pf-anl" error={errors.announcement_link_label}>
+              <input id="pf-anl" maxLength={40} className="admin-input" value={v.announcement_link_label ?? ""} onChange={(e) => setV({ ...v, announcement_link_label: e.target.value })} placeholder="e.g. Ask us" />
+            </Field>
+            <Field label="Link address (optional)" htmlFor="pf-anh" error={errors.announcement_link_href}>
+              <input id="pf-anh" maxLength={500} className="admin-input" value={v.announcement_link_href ?? ""} onChange={(e) => setV({ ...v, announcement_link_href: e.target.value })} placeholder="/contact" />
+            </Field>
+          </div>
+        </div>
         <div className="space-y-2 rounded-md border border-admin-border p-3 sm:col-span-2">
           <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={v.maintenance_mode} onChange={(e) => setV({ ...v, maintenance_mode: e.target.checked })} /> Maintenance mode (hides the public website)
