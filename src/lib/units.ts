@@ -58,3 +58,14 @@ export function hasMeasurement(text: string): boolean {
   MEASURE.lastIndex = 0;
   return MEASURE.test(text);
 }
+
+/** Zones of the countries that read sizes in inches and pounds: the United States, Liberia and Myanmar. */
+const IMPERIAL_ZONES = /^(America\/(New_York|Detroit|Chicago|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Yakutat|Nome|Metlakatla|Adak|Menominee|Indiana\/.+|Kentucky\/.+|North_Dakota\/.+)|Pacific\/Honolulu|US\/.+|Africa\/Monrovia|Asia\/(Yangon|Rangoon))$/;
+
+/**
+ * Default units for a visitor, from their time zone. Browser language is no guide: most
+ * browsers worldwide report "en-US", including in Pakistan and much of Europe.
+ */
+export function defaultUnits(timeZone: string | undefined): UnitSystem {
+  return timeZone && IMPERIAL_ZONES.test(timeZone) ? "imperial" : "metric";
+}

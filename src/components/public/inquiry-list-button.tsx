@@ -53,7 +53,7 @@ export function InquiryListToggle({ item }: { item: InquiryListItem }) {
       title={added ? "In your inquiry list" : "Add to inquiry list"}
       onClick={() => toggleInquiryItem(item)}
       className={cn(
-        "absolute bottom-3 left-3 z-10 grid h-11 w-11 place-items-center rounded-full border shadow-sm backdrop-blur-[2px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze-strong",
+        "card-add absolute bottom-3 left-3 z-10 grid h-11 w-11 place-items-center rounded-full border shadow-sm backdrop-blur-[2px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bronze-strong",
         added ? "border-bronze-strong bg-bronze-strong text-soft-white" : "border-line bg-parchment/90 text-charcoal hover:bg-soft-white",
       )}
     >

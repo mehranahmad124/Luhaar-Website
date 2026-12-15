@@ -27,14 +27,14 @@ export function ProductCard({ product, priority }: { product: Card; priority?: b
           imgClassName="transition-transform duration-700 ease-[var(--ease-forge)] group-hover:scale-[1.03]"
         />
         {product.isNewArrival && (
-          <span className="absolute top-3 right-3 bg-parchment/95 px-2 py-1 text-[0.62rem] font-semibold tracking-[0.18em] text-bronze-strong uppercase">
+          <span className="card-badge absolute top-3 right-3 bg-parchment/95 px-2 py-1 text-[0.62rem] font-semibold tracking-[0.18em] text-bronze-strong uppercase">
             New
           </span>
         )}
         <InquiryListToggle item={inquiryItemFor(product)} />
       </div>
       <div className="flex flex-1 flex-col pt-4">
-        {product.category && <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-bronze-strong uppercase">{product.category.name}</p>}
+        {product.category && <p className="card-category text-[0.68rem] font-semibold tracking-[0.18em] text-bronze-strong uppercase">{product.category.name}</p>}
         <h3 className="card-title mt-1.5 font-serif text-[1.3rem] leading-snug text-charcoal">
           <Link href={`/products/${product.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none">
             {product.name}

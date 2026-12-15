@@ -22,7 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: undefined,
     applicationName: settings.business.name,
     verification: settings.seo.google_site_verification ? { google: settings.seo.google_site_verification } : undefined,
-    icons: faviconImage ? { icon: mediaUrl(faviconImage.path) } : undefined,
+    // Setting icons replaces the file-based ones (app/icon.svg, app/apple-icon.png), so the
+    // iPhone home-screen icon is listed again explicitly.
+    icons: faviconImage ? { icon: mediaUrl(faviconImage.path), apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }] } : undefined,
   };
 }
 

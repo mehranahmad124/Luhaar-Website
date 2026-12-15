@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { ProductSpec } from "@/lib/types";
-import { convertMeasurements, hasMeasurement, type UnitSystem } from "@/lib/units";
+import { convertMeasurements, defaultUnits, hasMeasurement, type UnitSystem } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
 const KEY = "craftvik.units.v1";
@@ -15,8 +15,7 @@ function readUnits(): UnitSystem {
   } catch {
     // Storage blocked: fall back to the visitor's locale.
   }
-  // The United States, Liberia and Myanmar read sizes in inches and pounds.
-  return /-(US|LR|MM)$/i.test(navigator.language) ? "imperial" : "metric";
+  return defaultUnits(Intl.DateTimeFormat().resolvedOptions().timeZone);
 }
 
 function setUnits(value: UnitSystem) {

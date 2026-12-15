@@ -53,6 +53,7 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
     reset,
     setFocus,
     setValue,
+    getValues,
     watch,
   } = useForm<InquiryInput, unknown, InquiryData>({
     resolver: zodResolver(inquirySchema),
@@ -254,7 +255,7 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
                   key={q}
                   type="button"
                   aria-pressed={quantity === q}
-                  onClick={() => setValue("quantity", q, { shouldDirty: true })}
+                  onClick={() => setValue("quantity", getValues("quantity") === q ? "" : q, { shouldDirty: true })}
                   className="min-h-9 border border-line px-3 text-xs text-iron transition-colors hover:border-iron aria-pressed:border-iron aria-pressed:bg-iron aria-pressed:text-soft-white"
                 >
                   {q}
@@ -281,7 +282,7 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
                 key={q.label}
                 type="button"
                 aria-pressed={(message ?? "").includes(q.text)}
-                onClick={() => setValue("message", toggleQuestion(message ?? "", q.text), { shouldDirty: true, shouldValidate: Boolean(errors.message) })}
+                onClick={() => setValue("message", toggleQuestion(getValues("message") ?? "", q.text), { shouldDirty: true, shouldValidate: Boolean(errors.message) })}
                 className="min-h-9 border border-line px-3 text-xs text-iron transition-colors hover:border-iron aria-pressed:border-iron aria-pressed:bg-iron aria-pressed:text-soft-white"
               >
                 <span aria-hidden>{(message ?? "").includes(q.text) ? "✓ " : "+ "}</span>

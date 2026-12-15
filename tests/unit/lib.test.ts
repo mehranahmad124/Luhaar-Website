@@ -8,7 +8,7 @@ import { inquirySchema, matchesMagicBytes, safeFilename, validateAttachment } fr
 import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@/lib/validation/admin";
 import { COMPARE_MAX, compareRows, compareUrl, INQUIRY_LIST_MAX, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
 import { cleanDraft, differsFrom } from "@/lib/inquiry-draft";
-import { convertMeasurements, hasMeasurement } from "@/lib/units";
+import { convertMeasurements, defaultUnits, hasMeasurement } from "@/lib/units";
 import { QUESTION_STARTERS, toggleQuestion } from "@/lib/inquiry-starters";
 
 describe("slugify", () => {
@@ -294,5 +294,17 @@ describe("inquiry question starters", () => {
   });
   it("has distinct starters", () => {
     expect(new Set(QUESTION_STARTERS.map((s) => s.text)).size).toBe(QUESTION_STARTERS.length);
+  });
+});
+
+describe("default measurement units", () => {
+  it("uses inches only for US, Liberian and Myanmar time zones", () => {
+    expect(defaultUnits("America/New_York")).toBe("imperial");
+    expect(defaultUnits("America/Indiana/Indianapolis")).toBe("imperial");
+    expect(defaultUnits("Pacific/Honolulu")).toBe("imperial");
+    expect(defaultUnits("Asia/Karachi")).toBe("metric");
+    expect(defaultUnits("America/Toronto")).toBe("metric");
+    expect(defaultUnits("Europe/London")).toBe("metric");
+    expect(defaultUnits(undefined)).toBe("metric");
   });
 });
