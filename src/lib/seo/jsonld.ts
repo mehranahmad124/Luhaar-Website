@@ -1,4 +1,5 @@
 import { absoluteUrl } from "@/lib/env";
+import { schemaAvailability } from "@/lib/sales";
 import { mediaUrl } from "@/lib/media";
 import type { ProductDetail, PublicSettings } from "@/lib/types";
 import type { VideoSource } from "@/lib/video";
@@ -35,8 +36,8 @@ export function breadcrumbJsonLd(items: { name: string; href: string }[]) {
 }
 
 /**
- * Product structured data WITHOUT offers, prices, reviews or ratings — the site does not sell
- * online and none of those facts exist. Only verified fields that are filled in are included.
+ * Product structured data. An offer (price, currency, availability) is included only when the
+ * price is shown on the website; no reviews or ratings are ever invented. Only filled-in fields appear.
  */
 export function productJsonLd(product: ProductDetail, brandName: string, countryCode = "PK") {
   const material = product.specs.find((s) => s.key === "material")?.value;
@@ -59,6 +60,16 @@ export function productJsonLd(product: ProductDetail, brandName: string, country
     ...(weight && { weight }),
     manufacturer: { "@type": "Organization", name: brandName, url: absoluteUrl("/") },
     countryOfOrigin: { "@type": "Country", name: countryCode },
+    ...(product.sales?.price && {
+      offers: {
+        "@type": "Offer",
+        price: product.sales.price.amount.toFixed(2),
+        priceCurrency: product.sales.price.currency,
+        availability: schemaAvailability(product.sales.availability),
+        url: absoluteUrl(`/products/${product.slug}`),
+        ...(product.sales.minOrderQty && { eligibleQuantity: { "@type": "QuantitativeValue", minValue: product.sales.minOrderQty, unitText: "pieces" } }),
+      },
+    }),
     ...(product.specs.length > 0 && {
       additionalProperty: product.specs.map((s) => ({ "@type": "PropertyValue", name: s.label, value: s.value })),
     }),

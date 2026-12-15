@@ -5,6 +5,7 @@ import { parseVideo, VIDEO_URL_MAX, videoUrlProblem } from "@/lib/video";
 import { HIGHLIGHT_ICONS } from "@/lib/types";
 import { cleanDesigns } from "@/lib/homepage-designs";
 import { isGptUrl, MAX_PHOTO_DESIGNS, PHOTO_STYLES } from "@/lib/chatgpt-helper";
+import { AVAILABILITY_KEYS, type Availability } from "@/lib/sales";
 
 /** Optional YouTube or Cloudinary video link; empty means none. */
 const videoUrl = z
@@ -48,6 +49,34 @@ export const seoFields = {
 };
 
 /* ─── Products ──────────────────────────────────────────────────────── */
+/** Empty, or a whole number of pieces (1 to 1,000,000). */
+const optionalCount = z
+  .union([z.number(), z.string()])
+  .optional()
+  .nullable()
+  .transform((v, ctx) => {
+    if (v === null || v === undefined || v === "" || (typeof v === "number" && Number.isNaN(v))) return null;
+    const n = typeof v === "number" ? v : Number(String(v).replace(/[,\s]/g, ""));
+    if (!Number.isInteger(n) || n < 1 || n > 1_000_000) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Enter a whole number from 1" });
+      return z.NEVER;
+    }
+    return n;
+  });
+/** Empty, or an amount with up to 2 decimals. */
+const optionalPrice = z
+  .union([z.number(), z.string()])
+  .optional()
+  .nullable()
+  .transform((v, ctx) => {
+    if (v === null || v === undefined || v === "" || (typeof v === "number" && Number.isNaN(v))) return null;
+    const n = typeof v === "number" ? v : Number(String(v).replace(/[,\s]/g, ""));
+    if (!Number.isFinite(n) || n < 0 || n >= 100_000_000) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Enter a price, e.g. 45 or 45.50" });
+      return z.NEVER;
+    }
+    return Math.round(n * 100) / 100;
+  });
 export const MEASURE_UNITS = ["mm", "cm", "in", "g", "kg"] as const;
 
 export const productSpecSchema = z.object({
@@ -105,6 +134,12 @@ export const productSchema = z.object({
     .transform((v) => (v ? v : null))
     .refine((v) => v === null || /^https:\/\//.test(v) || v.startsWith("/"), "Canonical URL must start with https:// or /"),
   video_url: videoUrl,
+  availability: z.enum(AVAILABILITY_KEYS as [Availability, ...Availability[]]).default("made_to_order"),
+  min_order_qty: optionalCount,
+  lead_time: nullableText(80),
+  price: optionalPrice,
+  price_currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code, e.g. USD").default("USD"),
+  show_price: checkbox,
   ...seoFields,
   images: z
     .array(z.object({ media_id: uuid }))

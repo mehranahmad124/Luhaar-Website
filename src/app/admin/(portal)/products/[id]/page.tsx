@@ -23,6 +23,8 @@ export default async function ProductEditPage({ params }: { params: Promise<{ id
       .eq("id", id)
       .maybeSingle();
     if (!p) notFound();
+    // The price table arrives with migration 20261217000100; until then there is no price to load.
+    const { data: price } = await session.db.from("product_prices").select("amount, currency, show_on_website").eq("product_id", id).maybeSingle();
     const images = ((p.product_images ?? []) as { media_id: string; position: number }[]).sort((a, b) => a.position - b.position);
     const media = await mediaByIds(session.db, [...images.map((i) => i.media_id), p.seo_image_id as string]);
     product = {
@@ -46,6 +48,12 @@ export default async function ProductEditPage({ params }: { params: Promise<{ id
       published_at: p.published_at,
       canonical_url: p.canonical_url ?? "",
       video_url: (p.video_url as string | null | undefined) ?? "",
+      availability: (p.availability as EditorProduct["availability"] | undefined) ?? "made_to_order",
+      min_order_qty: p.min_order_qty == null ? "" : String(p.min_order_qty),
+      lead_time: (p.lead_time as string | null | undefined) ?? "",
+      price: price ? String(price.amount) : "",
+      price_currency: (price?.currency as string | undefined) ?? "USD",
+      show_price: Boolean(price?.show_on_website),
       seo_title: p.seo_title ?? "",
       seo_description: p.seo_description ?? "",
       seo_image: p.seo_image_id ? (media.get(p.seo_image_id) ?? null) : null,

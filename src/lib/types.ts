@@ -1,3 +1,4 @@
+import type { SalesDetails } from "@/lib/sales";
 /** Shared domain types used by both the public site and the admin portal. */
 
 export type ContentStatus = "draft" | "published" | "archived";
@@ -83,6 +84,8 @@ export interface ProductDetail extends ProductCard {
   canonicalUrl: string | null;
   /** YouTube or Cloudinary video link (see lib/video.ts), or null. */
   videoUrl: string | null;
+  /** Availability, minimum order, lead time and the price (only when shown on the website). */
+  sales: SalesDetails;
   seoImage: MediaImage | null;
   noindex: boolean;
   primaryCategoryId: string | null;

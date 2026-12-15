@@ -17,6 +17,7 @@ import { SpecList } from "@/components/public/spec-list";
 import { ProductPager } from "@/components/public/product-pager";
 import type { CollectionPager } from "@/lib/catalog";
 import { CopyReference } from "@/components/public/copy-reference";
+import { SalesSummary } from "@/components/public/sales-summary";
 import { SizeGuide } from "@/components/public/size-guide";
 import { sizeGuideFor } from "@/lib/size-guide";
 import { parseVideo } from "@/lib/video";
@@ -72,6 +73,7 @@ export function ProductDetailView({ product, settings, related, pager = null, is
               <CopyReference reference={product.sku} />
             </p>
             {product.shortDescription && <p className="mt-6 text-[1.08rem] leading-[1.75] text-iron print:mt-4 print:text-base print:leading-relaxed">{product.shortDescription}</p>}
+            <SalesSummary sales={product.sales} />
 
             <div id="product-actions" className="mt-8 flex flex-wrap items-center gap-3 print:hidden">
               <a href="#inquire" className="btn-primary">

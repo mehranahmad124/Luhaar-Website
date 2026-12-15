@@ -99,11 +99,12 @@ Reply with exactly one \`\`\`json code block and nothing else before it. Use thi
   "craftvik_product": 1,
   "name": "Product name, 2–6 words",
   "category": "One of the categories below, or empty",
+  "also_categories": ["Other categories below this piece also fits, or empty"],
   "short_description": "1–2 sentences, max 300 characters",
   "description": "3 short paragraphs in Markdown: what it is, how it looks and feels, how it can be used",
   "craftsmanship_notes": "Markdown, 2–4 sentences about how such a piece is typically hand-forged",
   "care_instructions": "Markdown bullet list, 3–5 short points",
-  "customization_notes": "",
+  "customization_notes": "1–2 sentences on what a buyer could ask to adapt for this kind of piece (e.g. size, length, finish, engraving), phrased as on request",
   "tags": ["3 to 8 lowercase tags"],
   "specs": { "Spec label": "value" },
   "seo_title": "max 60 characters, no brand name",
@@ -157,6 +158,7 @@ export interface ChatgptAnswer {
   craftsmanship_notes: string;
   care_instructions: string;
   customization_notes: string;
+  also_categories: string[];
   tags: string[];
   specs: Record<string, string>;
   seo_title: string;
@@ -221,8 +223,11 @@ export function parseChatgptAnswer(text: string): ParseResult {
   const obj = extractJson(text) as Record<string, unknown> | null;
   if (!obj) return { ok: false, error: "The pasted text looks cut off or is not valid. In ChatGPT, use the Copy button on the details box and paste again." };
 
-  const answer: ChatgptAnswer = { name: "", category: "", short_description: "", description: "", craftsmanship_notes: "", care_instructions: "", customization_notes: "", tags: [], specs: {}, seo_title: "", seo_description: "", alt_text: "" };
+  const answer: ChatgptAnswer = { name: "", category: "", short_description: "", description: "", craftsmanship_notes: "", care_instructions: "", customization_notes: "", also_categories: [], tags: [], specs: {}, seo_title: "", seo_description: "", alt_text: "" };
   for (const key of TEXT_KEYS) answer[key] = clip(asText(obj[key]), LIMITS[key]!) as never;
+
+  const also = Array.isArray(obj.also_categories) ? obj.also_categories : [];
+  answer.also_categories = [...new Set(also.map((c) => asText(c)).filter((c) => c && c.length <= 120))].slice(0, 5);
 
   const tags = Array.isArray(obj.tags) ? obj.tags : typeof obj.tags === "string" ? obj.tags.split(",") : [];
   answer.tags = [...new Set(tags.map((t) => asText(t).toLowerCase().replace(/^#/, "")).filter((t) => t && t.length <= 40))].slice(0, 12);

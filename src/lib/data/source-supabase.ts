@@ -22,6 +22,8 @@ import {
 } from "@/lib/data/defaults";
 import type { FilterOption, PublicSource, SearchParams, SearchResult, SitemapData } from "@/lib/data/source";
 
+import { AVAILABILITY, DEFAULT_SALES, type Availability, type SalesDetails } from "@/lib/sales";
+
 type Row = Record<string, unknown>;
 
 function db() {
@@ -329,6 +331,25 @@ async function loadProductVideo(client: SupabaseClient, id: string): Promise<str
   return ((data as { video_url?: string | null } | null)?.video_url ?? null) || null;
 }
 
+/**
+ * Availability, minimum order, lead time and the price. The price row is only readable when
+ * it is shown on the website. Works on a database without migration 20261217000100 (defaults).
+ */
+async function loadProductSales(client: SupabaseClient, id: string): Promise<SalesDetails> {
+  const [{ data: p, error: pErr }, { data: price, error: priceErr }] = await Promise.all([
+    client.from("products").select("availability, min_order_qty, lead_time").eq("id", id).maybeSingle(),
+    client.from("product_prices").select("amount, currency, show_on_website").eq("product_id", id).maybeSingle(),
+  ]);
+  const row = pErr ? null : (p as { availability?: string; min_order_qty?: number | null; lead_time?: string | null } | null);
+  const shown = !priceErr && price && (price as { show_on_website: boolean }).show_on_website ? (price as { amount: number | string; currency: string }) : null;
+  return {
+    availability: row?.availability && row.availability in AVAILABILITY ? (row.availability as Availability) : DEFAULT_SALES.availability,
+    minOrderQty: row?.min_order_qty ?? null,
+    leadTime: row?.lead_time || null,
+    price: shown ? { amount: Number(shown.amount), currency: shown.currency } : null,
+  };
+}
+
 export async function loadProductDetail(client: SupabaseClient, column: "slug" | "id", value: string): Promise<ProductDetail | null> {
     const { data, error } = await client
       .from("products")
@@ -355,7 +376,7 @@ export async function loadProductDetail(client: SupabaseClient, column: "slug" |
       product_tags: { tag: { name: string } | null }[];
     };
     const imageRows = [...r.product_images].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.position - b.position);
-    const [media, videoUrl] = await Promise.all([getMedia([...imageRows.map((i) => i.media_id), r.seo_image_id]), loadProductVideo(client, r.id)]);
+    const [media, videoUrl, sales] = await Promise.all([getMedia([...imageRows.map((i) => i.media_id), r.seo_image_id]), loadProductVideo(client, r.id), loadProductSales(client, r.id)]);
     const images = imageRows.map((i) => media.get(i.media_id)).filter((m): m is MediaImage => Boolean(m));
 
     // Category trail (parent → child) for breadcrumbs.
@@ -400,6 +421,7 @@ export async function loadProductDetail(client: SupabaseClient, column: "slug" |
       seoDescription: r.seo_description,
       canonicalUrl: r.canonical_url,
       videoUrl,
+      sales,
       seoImage: media.get(r.seo_image_id ?? "") ?? null,
       noindex: r.noindex,
       primaryCategoryId: r.primary_category_id,

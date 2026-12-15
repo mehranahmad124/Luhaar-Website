@@ -1,3 +1,4 @@
+import { DEFAULT_SALES } from "@/lib/sales";
 import "server-only";
 import type { CategorySummary, HomepageSection, MediaImage, ProductCard, ProductDetail, PublicPage } from "@/lib/types";
 import { NEW_SECTION_DEFAULTS } from "@/lib/homepage-layouts";
@@ -101,6 +102,7 @@ const products: ProductDetail[] = PRODUCTS.map(([name, catSlug, n]) => {
     canonicalUrl: null,
     // Local preview only: set PREVIEW_DEMO_VIDEO to a YouTube or Cloudinary link to see a product video.
     videoUrl: n === 1 ? (process.env.PREVIEW_DEMO_VIDEO ?? null) : null,
+    sales: n === 1 ? { availability: "in_stock" as const, minOrderQty: 10, leadTime: "2–3 weeks", price: { amount: 45, currency: "USD" } } : DEFAULT_SALES,
     seoImage: null,
     noindex: true,
     primaryCategoryId: cat.id,

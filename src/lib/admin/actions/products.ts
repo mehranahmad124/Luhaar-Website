@@ -8,6 +8,7 @@ import type { StaffSession } from "@/lib/auth/session";
 import { TAGS } from "@/lib/cache-tags";
 import { slugify } from "@/lib/utils";
 import { categoryCode, nextSku, uniqueSlug } from "@/lib/product-codes";
+import { isMissingSalesSchema, SALES_MIGRATION_NEEDED } from "@/lib/sales";
 import { createServiceClient } from "@/lib/supabase/server";
 import { productSchema, type ProductData } from "@/lib/validation/admin";
 
@@ -60,6 +61,26 @@ function assertCanSetStatus(session: StaffSession, from: string | null, to: stri
   }
 }
 
+async function salesColumnsExist(db: SupabaseClient): Promise<boolean> {
+  const { error } = await db.from("products").select("availability").limit(1);
+  return !error;
+}
+
+/** Stores the optional price (its own table, so hidden prices stay private), or removes it when cleared. */
+async function savePrice(db: SupabaseClient, productId: string, data: ProductData) {
+  const res =
+    data.price === null
+      ? await db.from("product_prices").delete().eq("product_id", productId)
+      : await db.from("product_prices").upsert({ product_id: productId, amount: data.price, currency: data.price_currency, show_on_website: data.show_price, updated_at: new Date().toISOString() });
+  if (res.error) {
+    if (isMissingSalesSchema(res.error.message)) {
+      if (data.price !== null) throw new UserError(SALES_MIGRATION_NEEDED);
+      return;
+    }
+    dbError(res.error, "Saving the price");
+  }
+}
+
 const VIDEO_MIGRATION_NEEDED =
   "Product videos need a one-time database update. Run the file supabase/migrations/20261215000100_product_video.sql in the Supabase SQL editor, then save again.";
 
@@ -88,8 +109,14 @@ export async function saveProduct(productId: string | null, input: unknown): Pro
     const hasVideoColumn = existing ? "video_url" in existing : Boolean(data.video_url);
     if (existing && !hasVideoColumn && data.video_url) throw new UserError(VIDEO_MIGRATION_NEEDED);
 
+    // Sales details arrive with migration 20261217000100; until it is applied, products save without them.
+    const hasSalesColumns = existing ? "availability" in existing : await salesColumnsExist(db);
+    const salesSet = data.availability !== "made_to_order" || data.min_order_qty !== null || data.lead_time !== null || data.price !== null;
+    if (!hasSalesColumns && salesSet) throw new UserError(SALES_MIGRATION_NEEDED);
+
     const row = {
       ...(hasVideoColumn && { video_url: data.video_url || null }),
+      ...(hasSalesColumns && { availability: data.availability, min_order_qty: data.min_order_qty, lead_time: data.lead_time }),
       name: data.name,
       sku: data.sku,
       slug: data.slug,
@@ -127,6 +154,7 @@ export async function saveProduct(productId: string | null, input: unknown): Pro
     }
 
     await syncRelations(db, saved.id, data);
+    if (hasSalesColumns) await savePrice(db, saved.id, data);
 
     let redirected = false;
     if (existing && wasPublished && existing.slug !== data.slug) {

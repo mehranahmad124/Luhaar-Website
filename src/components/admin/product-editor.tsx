@@ -17,6 +17,7 @@ import { MarkdownEditor } from "@/components/admin/markdown-editor";
 import { ImageField, MediaPicker, MediaUploader, thumbUrl, uploadImage, VideoField } from "@/components/admin/media";
 import { toast } from "@/components/admin/toast";
 import { ChatgptHelperPanel } from "@/components/admin/chatgpt-helper";
+import { AVAILABILITY, AVAILABILITY_KEYS, CURRENCIES, type Availability } from "@/lib/sales";
 import { matchCategory, matchSpecs, type ChatgptAnswer, type ChatgptHelperSettings, type InstructionContext } from "@/lib/chatgpt-helper";
 
 type Img = { id: string; path: string; alt_text: string };
@@ -43,6 +44,13 @@ export interface EditorProduct {
   published_at: string | null;
   canonical_url: string;
   video_url: string;
+  availability: Availability;
+  /** Text in the form; empty means not set. */
+  min_order_qty: string;
+  lead_time: string;
+  price: string;
+  price_currency: string;
+  show_price: boolean;
   seo_title: string;
   seo_description: string;
   seo_image: Img | null;
@@ -67,7 +75,7 @@ function toLocalInput(iso: string | null): string {
 const EMPTY: FormValues = {
   name: "", sku: "", slug: "", primary_category_id: "", extra_category_ids: [], short_description: "", description: "", craftsmanship_notes: "",
   care_instructions: "", customization_available: false, customization_notes: "", tags: [], is_featured: false, is_new_arrival: false,
-  display_order: 0, status: "draft", published_at: "", canonical_url: "", video_url: "", seo_title: "", seo_description: "", seo_image: null, noindex: false,
+  display_order: 0, status: "draft", published_at: "", canonical_url: "", video_url: "", availability: "made_to_order", min_order_qty: "", lead_time: "", price: "", price_currency: "USD", show_price: false, seo_title: "", seo_description: "", seo_image: null, noindex: false,
   images: [], specs: {},
 };
 
@@ -141,6 +149,7 @@ export function ProductEditor({
           published_at: v.published_at ? new Date(v.published_at).toISOString() : null,
           seo_image_id: v.seo_image?.id ?? null,
           images: v.images.map((i) => ({ media_id: i.id })),
+          show_price: v.show_price && Boolean(v.price.trim()),
           specs: Object.entries(v.specs).map(([definition_id, s]) => ({ definition_id, value_text: s.value_text || null, value_number: s.value_number === "" ? null : s.value_number, unit: s.unit || null })),
           expected_updated_at: updatedAt,
         };
@@ -223,7 +232,12 @@ export function ProductEditor({
     text("description", "description");
     text("craftsmanship_notes", "craftsmanship");
     text("care_instructions", "care");
-    if (prev.customization_available) text("customization_notes", "customisation");
+    // Customisation: ChatGPT suggests what buyers could ask to adapt; never overwrite notes you wrote.
+    if (a.customization_notes && !prev.customization_notes.trim()) {
+      setValue("customization_available", true, opts);
+      setValue("customization_notes", a.customization_notes, opts);
+      filled.push("customisation");
+    }
     text("seo_title", "SEO title");
     text("seo_description", "meta description");
     if (a.tags.length) {
@@ -236,6 +250,19 @@ export function ProductEditor({
         setValue("primary_category_id", cat.id, opts);
         filled.push("category");
       }
+    }
+    // Other categories the piece also fits ("Also show in").
+    const primary = getValues("primary_category_id");
+    const extra = a.also_categories.map((n) => matchCategory(n, categories)?.id).filter((id): id is string => Boolean(id) && id !== primary);
+    const mergedExtra = [...new Set([...prev.extra_category_ids, ...extra])].filter((id) => id !== primary);
+    if (mergedExtra.length > prev.extra_category_ids.length) {
+      setValue("extra_category_ids", mergedExtra, opts);
+      filled.push("extra categories");
+    }
+    // A brand-new product is a new arrival.
+    if (!product && !prev.is_new_arrival) {
+      setValue("is_new_arrival", true, opts);
+      filled.push("new arrival");
     }
     const { values: specValues, skipped } = matchSpecs(a.specs, specDefinitions);
     if (Object.keys(specValues).length) {
@@ -260,6 +287,7 @@ export function ProductEditor({
       if (done.length) toast.info(`Added ${done.join(" and ")}. You can change it before saving.`);
     });
     if (skipped.length) toast.info(`Not filled (no matching field or unclear value): ${skipped.join(", ")}.`);
+    if (!prev.price.trim()) toast.info("ChatGPT cannot know your prices: add the price, minimum order and lead time under Price & ordering.");
   };
 
   const undoFill = () => {
@@ -473,6 +501,40 @@ export function ProductEditor({
           <p className="admin-help mt-3">
             Need another field (e.g. “Blade steel”)? <Link href="/admin/products/specifications" className="underline">Manage specification fields</Link>.
           </p>
+        </Card>
+
+        <Card title="Price & ordering" description="What buyers need before they ask. ChatGPT cannot see prices, so fill these in yourself.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Price" htmlFor="price" error={errors.price?.message} help="Per piece. Leave empty for “Price on request”.">
+              <div className="flex gap-2">
+                <input id="price" inputMode="decimal" placeholder="e.g. 45.00" className="admin-input" aria-invalid={!!errors.price} {...register("price")} />
+                <select aria-label="Currency" className="admin-input w-28 shrink-0" {...register("price_currency")}>
+                  {[...new Set([...CURRENCIES, values.price_currency])].map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+            </Field>
+            <div className="flex items-end pb-2">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" disabled={!values.price.trim()} {...register("show_price")} /> Show the price on the website
+              </label>
+            </div>
+            <Field label="Availability" htmlFor="availability">
+              <select id="availability" className="admin-input" {...register("availability")}>
+                {AVAILABILITY_KEYS.map((k) => (
+                  <option key={k} value={k}>{AVAILABILITY[k]}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Minimum order (pieces)" htmlFor="min_order_qty" error={errors.min_order_qty?.message} help="Leave empty for no minimum">
+              <input id="min_order_qty" inputMode="numeric" placeholder="e.g. 10" className="admin-input" aria-invalid={!!errors.min_order_qty} {...register("min_order_qty")} />
+            </Field>
+            <Field label="Lead time" htmlFor="lead_time" help="How long until it ships, e.g. “2–3 weeks”" className="sm:col-span-2">
+              <input id="lead_time" maxLength={80} placeholder="e.g. 2–3 weeks" className="admin-input" {...register("lead_time")} />
+            </Field>
+          </div>
+          {!values.price.trim() && <p className="admin-help mt-3">Without a price, the product page shows “Price on request” and buyers ask through the inquiry form.</p>}
         </Card>
 
         <Card title="Craftsmanship, care & customisation">
