@@ -178,8 +178,8 @@ export function ChatgptHelperPanel({
   const steps = [
     { title: "Send the photo", text: "Copies the main photo and opens ChatGPT." },
     { title: "In ChatGPT", text: hasGpt ? "Press Ctrl+V, then Enter." : "Press Ctrl+V, add the instructions, press Enter." },
-    { title: "Paste the details", text: "Click Copy on ChatGPT's details box, come back, press Ctrl+V." },
-    { title: "Paste the photo", text: "Right-click ChatGPT's photo → Copy image, come back, press Ctrl+V." },
+    { title: "Paste the details", text: "Click Copy code on ChatGPT's details box, come back, press Ctrl+V." },
+    { title: "Paste the photo", text: "Click Copy image on ChatGPT's photo, come back, press Ctrl+V." },
   ];
 
   return (
