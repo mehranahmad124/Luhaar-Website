@@ -455,6 +455,266 @@ function Sketch({ group, id }: { group: DesignGroupKey; id: string }) {
           </span>
         </span>
       );
+
+    /* ── Newer designs ── */
+    case "hero:arch":
+      return (
+        <span className="flex h-full w-full items-center gap-3 p-2">
+          <span className="flex-1">{copy()}</span>
+          <span className="block h-full w-[34%] rounded-t-full border-2 p-0.5" style={{ borderColor: C.accent }}>
+            <span className="block h-full w-full rounded-t-full" style={{ background: C.photo2 }} />
+          </span>
+        </span>
+      );
+    case "hero:diagonal":
+      return (
+        <span className="relative flex h-full w-full items-center overflow-hidden rounded-md px-3" style={{ background: C.dark }}>
+          <span className="absolute inset-y-0 right-0 w-[58%]" style={{ background: `linear-gradient(135deg, ${C.photo2}, #8D7A5E)`, clipPath: "polygon(22% 0,100% 0,100% 100%,0 100%)" }} />
+          <span className="relative">{copy("#FFFFFF")}</span>
+        </span>
+      );
+    case "hero:glass":
+      return (
+        <span className="grid h-full w-full place-items-center rounded-md" style={{ background: `linear-gradient(135deg, #8D7A5E, ${C.photo2} 50%, #6E5D46)` }}>
+          <span className="rounded-md border border-white/60 px-4 py-2.5 backdrop-blur" style={{ background: "rgba(246,241,231,.72)" }}>
+            {copy(C.ink, "center")}
+          </span>
+        </span>
+      );
+    case "collections:masonry":
+      return (
+        <span className="flex w-full flex-col gap-2">
+          {head()}
+          <span className="grid grid-cols-3 items-start gap-1.5">
+            {[["4/5", "1/1"], ["1/1", "4/5"], ["3/4", "4/3"]].map((col, i) => (
+              <span key={i} className="flex flex-col gap-1.5">
+                {col.map((r, j) => (
+                  <span key={j} className="block rounded-md" style={{ aspectRatio: r, background: (i + j) % 2 ? C.photo2 : C.photo }} />
+                ))}
+              </span>
+            ))}
+          </span>
+        </span>
+      );
+    case "collections:numbered":
+      return (
+        <span className="flex w-full flex-col gap-1.5">
+          {head()}
+          <span className="grid grid-cols-2 gap-x-3">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <span key={n} className="flex items-center gap-1.5 border-t py-1.5" style={{ borderColor: C.line }}>
+                <span className="font-serif text-[13px] leading-none" style={{ color: C.accent }}>
+                  0{n}
+                </span>
+                {title("50%")}
+                <span className="ml-auto block h-4 w-4 rounded-sm" style={{ background: n % 2 ? C.photo : C.photo2 }} />
+              </span>
+            ))}
+          </span>
+        </span>
+      );
+    case "collections:quad":
+      return (
+        <span className="flex w-full flex-col gap-2">
+          {head()}
+          <span className="mx-auto grid w-[72%] grid-cols-2 gap-1.5">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="grid aspect-square place-items-center rounded-md" style={{ background: `linear-gradient(rgba(46,43,39,.3), rgba(46,43,39,.3)), ${i % 2 ? C.photo2 : C.photo}` }}>
+                {bar("40%", "#FFFFFF", 4)}
+              </span>
+            ))}
+          </span>
+        </span>
+      );
+    case "collections:arches":
+      return (
+        <span className="flex w-full flex-col gap-2">
+          {head("center")}
+          <span className="grid grid-cols-4 gap-2">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="flex flex-col items-center gap-1">
+                <span className="block aspect-[3/4] w-full rounded-t-full" style={{ background: i % 2 ? C.photo2 : C.photo }} />
+                {bar("70%", C.ink, 3)}
+              </span>
+            ))}
+          </span>
+        </span>
+      );
+    case "products:masonry":
+      return (
+        <span className="flex w-full flex-col gap-2">
+          {head()}
+          <span className="grid grid-cols-4 items-start gap-1.5">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="flex flex-col gap-1" style={{ marginTop: i % 2 ? 12 : 0 }}>
+                <span className="block aspect-[4/5] rounded-md" style={{ background: i % 2 ? C.photo2 : C.photo }} />
+                {bar("80%")}
+              </span>
+            ))}
+          </span>
+        </span>
+      );
+    case "products:duo":
+      return (
+        <span className="flex w-full flex-col gap-2">
+          {head()}
+          <span className="grid grid-cols-2 gap-2.5">
+            {[0, 1].map((i) => (
+              <span key={i} className="flex flex-col gap-1">
+                <span className="block aspect-[5/4] rounded-md" style={{ background: i ? C.photo2 : C.photo }} />
+                {title("70%")}
+              </span>
+            ))}
+          </span>
+        </span>
+      );
+    case "introduction:overlap":
+      return (
+        <span className="relative block h-full w-full">
+          <span className="absolute inset-y-1 left-0 w-[68%] rounded-md" style={{ background: C.photo2 }} />
+          <span className="absolute top-1/2 right-0 flex w-[44%] -translate-y-1/2 flex-col gap-1.5 rounded-md p-2.5 shadow-md" style={{ background: C.panel }}>
+            {bar("24px", C.accent, 3)}
+            {title("80%")}
+            {bar("100%")}
+            {bar("75%")}
+          </span>
+        </span>
+      );
+    case "craftsmanship:zigzag":
+      return (
+        <span className="flex w-full flex-col gap-2">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={`flex items-center gap-2 ${i % 2 ? "flex-row-reverse" : ""}`}>
+              <span className="block aspect-[4/3] w-[42%] rounded" style={{ background: i % 2 ? C.photo2 : C.photo }} />
+              <span className="flex flex-1 flex-col gap-1">
+                <span className="font-serif text-[11px] leading-none" style={{ color: C.line }}>
+                  0{i + 1}
+                </span>
+                {title("60%")}
+                {bar("85%")}
+              </span>
+            </span>
+          ))}
+        </span>
+      );
+    case "highlights:marquee":
+      return (
+        <span className="relative flex h-full w-full items-center overflow-hidden rounded-md" style={{ background: C.dark }}>
+          <span className="flex shrink-0 items-center gap-2 pl-1">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} className="flex items-center gap-1.5">
+                <span className="block h-2.5 w-2.5 rounded-full border" style={{ borderColor: "#D9CDB8" }} />
+                {bar("30px", "#FFFFFF", 4)}
+                <span className="text-[8px]" style={{ color: C.accent }}>
+                  ✦
+                </span>
+              </span>
+            ))}
+          </span>
+          <span className="absolute right-1.5 bottom-1 text-[9px]" style={{ color: "#D9CDB8" }}>
+            ⟵
+          </span>
+        </span>
+      );
+    case "highlights:numbered":
+      return (
+        <span className="grid w-full grid-cols-4 gap-1.5">
+          {[1, 2, 3, 4].map((n) => (
+            <span key={n} className="flex items-start gap-1">
+              <span className="font-serif text-lg leading-none" style={{ color: C.accent }}>
+                0{n}
+              </span>
+              <span className="flex flex-1 flex-col gap-1 border-l pl-1" style={{ borderColor: C.line }}>
+                {bar("90%", C.ink, 3)}
+                {bar("60%", C.line, 2)}
+              </span>
+            </span>
+          ))}
+        </span>
+      );
+    case "testimonials:marquee":
+      return (
+        <span className="flex w-full flex-col items-center gap-2 overflow-hidden">
+          {title("40%")}
+          <span className="flex gap-1.5 self-start">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="flex w-[30%] shrink-0 flex-col gap-1 rounded-md border p-1.5" style={{ borderColor: C.line, background: C.panel }}>
+                <span className="text-[7px] tracking-widest" style={{ color: C.accent }}>
+                  ★★★★★
+                </span>
+                {bar("100%")}
+                {bar("70%")}
+              </span>
+            ))}
+          </span>
+          <span className="text-[9px]" style={{ color: C.accent }}>
+            ⟵ ⟵
+          </span>
+        </span>
+      );
+    case "testimonials:masonry":
+      return (
+        <span className="flex w-full flex-col gap-2">
+          {head("center")}
+          <span className="grid grid-cols-3 items-start gap-1.5">
+            {[2, 4, 3].map((lines, i) => (
+              <span key={i} className="flex flex-col gap-1 rounded-md border p-1.5" style={{ borderColor: C.line, background: i === 1 ? C.dark : C.panel }}>
+                {Array.from({ length: lines }, (_, j) => (
+                  <span key={j}>{bar(j === lines - 1 ? "60%" : "100%", i === 1 ? "#FFFFFF" : C.line, 3)}</span>
+                ))}
+              </span>
+            ))}
+          </span>
+        </span>
+      );
+    case "cta_banner:diagonal":
+      return (
+        <span className="relative flex h-full w-full items-center overflow-hidden rounded-md px-3" style={{ background: C.dark }}>
+          <span className="absolute inset-y-0 right-0 w-[55%]" style={{ background: `linear-gradient(135deg, ${C.photo2}, #8D7A5E)`, clipPath: "polygon(20% 0,100% 0,100% 100%,0 100%)" }} />
+          <span className="relative flex flex-col gap-1.5">
+            {title("70px", "#FFFFFF")}
+            {bar("50px", "#ffffff60")}
+            {btn(C.bg)}
+          </span>
+        </span>
+      );
+    case "cta_banner:ribbon":
+      return (
+        <span className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-md" style={{ background: "#7A5C3B" }}>
+          {bar("30px", "#ffffffaa", 3)}
+          {title("60%", "#FFFFFF")}
+          {btn("#FFFFFF")}
+        </span>
+      );
+    case "custom_forging:split":
+      return (
+        <span className="grid h-full w-full grid-cols-2 overflow-hidden rounded-md">
+          <span style={{ background: C.photo2 }} />
+          <span className="flex flex-col justify-center gap-1.5 p-2" style={{ background: "#3A3C37" }}>
+            {title("80%", "#FFFFFF")}
+            {bar("90%", "#ffffff60")}
+            {btn(C.bg)}
+          </span>
+        </span>
+      );
+    case "custom_forging:steps":
+      return (
+        <span className="flex w-full flex-col items-center gap-2">
+          {title("45%")}
+          <span className="grid w-full grid-cols-3 gap-1.5">
+            {[1, 2, 3].map((n) => (
+              <span key={n} className="flex flex-col gap-1 rounded-md border p-1.5" style={{ borderColor: C.line, background: C.panel }}>
+                <span className="grid h-3.5 w-3.5 place-items-center rounded-full text-[7px] text-white" style={{ background: C.dark }}>
+                  {n}
+                </span>
+                {bar("80%", C.ink, 3)}
+                {bar("60%")}
+              </span>
+            ))}
+          </span>
+          {btn(C.ink)}
+        </span>
+      );
   }
   return null;
 }

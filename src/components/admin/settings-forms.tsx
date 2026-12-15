@@ -2,6 +2,9 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { THEME_PRESETS } from "@/lib/theme";
+
+const THEME_COUNT = THEME_PRESETS.length;
 import { saveSettings } from "@/lib/admin/actions/settings";
 import type { AnalyticsSettings, BrandColors, BrandingSettings, BusinessSettings, InquirySettings, PreferenceSettings } from "@/lib/types";
 import { PRODUCT_SORTS } from "@/lib/types";
@@ -100,7 +103,7 @@ function BrandingForm({ initial, media }: { initial: BrandingSettings; media: Re
   return (
     <Card title="Branding" description="Colour changes are checked for readable contrast before saving.">
       <p className="mb-5 rounded-lg border border-admin-border bg-admin-hover/50 px-4 py-3 text-sm">
-        Want a ready-made look? Browse 16 colour themes in{" "}
+        Want a ready-made look? Browse {THEME_COUNT} colour themes in{" "}
         <Link href="/admin/theme" className="font-medium underline underline-offset-2">
           Color Theme
         </Link>

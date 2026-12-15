@@ -107,8 +107,8 @@ describe("section designs (Admin → Layout)", () => {
     const parsed = preferenceSettingsSchema.parse({ ...DEFAULT_PREFERENCES, homepage_designs: { hero: "minimal", bogus: "x" } });
     expect(parsed.homepage_designs).toEqual({ hero: "minimal" });
   });
-  it("offers 16 colour themes with Forge first", () => {
-    expect(THEME_PRESETS).toHaveLength(16);
+  it("offers 26 colour themes with Forge first", () => {
+    expect(THEME_PRESETS).toHaveLength(26);
     expect(THEME_PRESETS[0]!.id).toBe("forge");
   });
 });

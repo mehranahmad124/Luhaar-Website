@@ -271,6 +271,32 @@
   }
 }
 
+/* Slow scrolling strips (homepage "marquee" designs). Pauses on hover; static and scrollable when the visitor prefers less motion. */
+.marquee {
+  overflow: hidden;
+}
+.marquee-track {
+  width: max-content;
+  animation: marquee var(--marquee-duration, 40s) linear infinite;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    overflow-x: auto;
+  }
+  .marquee-track {
+    animation: none;
+  }
+}
+
 /* Product spec sheet: plain paper, no screen-only colour fills. */
 @media print {
   @page {
