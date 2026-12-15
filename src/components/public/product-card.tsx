@@ -35,13 +35,13 @@ export function ProductCard({ product, priority }: { product: Card; priority?: b
       </div>
       <div className="flex flex-1 flex-col pt-4">
         {product.category && <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-bronze-strong uppercase">{product.category.name}</p>}
-        <h3 className="mt-1.5 font-serif text-[1.3rem] leading-snug text-charcoal">
+        <h3 className="card-title mt-1.5 font-serif text-[1.3rem] leading-snug text-charcoal">
           <Link href={`/products/${product.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none">
             {product.name}
           </Link>
         </h3>
         <p className="mt-1 text-xs tracking-wide text-stone">Ref. {product.sku}</p>
-        <span aria-hidden className="mt-3 text-sm text-charcoal underline decoration-bronze/50 underline-offset-[5px] transition-colors group-hover:decoration-bronze-strong">
+        <span aria-hidden className="card-more mt-3 text-sm text-charcoal underline decoration-bronze/50 underline-offset-[5px] transition-colors group-hover:decoration-bronze-strong">
           View details
         </span>
       </div>
@@ -51,9 +51,9 @@ export function ProductCard({ product, priority }: { product: Card; priority?: b
   );
 }
 
-export function ProductGrid({ products, priorityCount = 0 }: { products: Card[]; priorityCount?: number }) {
+export function ProductGrid({ products, priorityCount = 0, adjustable = false }: { products: Card[]; priorityCount?: number; adjustable?: boolean }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 xl:grid-cols-4 xl:gap-x-8">
+    <ul className={`${adjustable ? "product-grid " : ""}grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 xl:grid-cols-4 xl:gap-x-8`}>
       {products.map((p, i) => (
         <li key={p.id}>
           <ProductCard product={p} priority={i < priorityCount} />

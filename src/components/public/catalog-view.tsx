@@ -9,6 +9,7 @@ import { AutoSubmitForm } from "@/components/public/auto-submit";
 import { MobileCollapse } from "@/components/public/mobile-collapse";
 import { ProductGrid } from "@/components/public/product-card";
 import { JsonLd } from "@/components/public/json-ld";
+import { GridToggle } from "@/components/public/grid-toggle";
 import { itemListJsonLd } from "@/lib/seo/jsonld";
 
 interface Props {
@@ -120,8 +121,10 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
             </>
           )}
         </p>
+        {result.items.length > 1 && !hasConstraints && <GridToggle />}
         {hasConstraints && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {result.items.length > 1 && <GridToggle />}
             {activeFilters.map(([key, value]) => {
               const rest = { ...query.filters };
               delete rest[key];
@@ -141,7 +144,7 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
 
       {result.items.length > 0 ? (
         <>
-          <ProductGrid products={result.items} priorityCount={4} />
+          <ProductGrid products={result.items} priorityCount={4} adjustable />
           {!query.query && <JsonLd data={itemListJsonLd(result.items, firstShown - 1)} />}
         </>
       ) : (

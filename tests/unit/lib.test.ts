@@ -9,6 +9,7 @@ import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@
 import { COMPARE_MAX, compareRows, compareUrl, INQUIRY_LIST_MAX, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
 import { cleanDraft, differsFrom } from "@/lib/inquiry-draft";
 import { convertMeasurements, hasMeasurement } from "@/lib/units";
+import { QUESTION_STARTERS, toggleQuestion } from "@/lib/inquiry-starters";
 
 describe("slugify", () => {
   it("creates URL-safe slugs", () => {
@@ -277,5 +278,21 @@ describe("time zone offsets", () => {
   });
   it("returns null for an unknown zone", () => {
     expect(timeZoneOffsetMinutes("Not/AZone")).toBeNull();
+  });
+});
+
+describe("inquiry question starters", () => {
+  const q = "Is it possible to order a sample?";
+  it("adds a question on its own line", () => {
+    expect(toggleQuestion("", q)).toBe(q);
+    expect(toggleQuestion("Hello,\n\n", q)).toBe(`Hello,\n${q}`);
+  });
+  it("takes it out again and tidies the gap", () => {
+    expect(toggleQuestion(`Hello,\n${q}`, q)).toBe("Hello,");
+    expect(toggleQuestion(`Hello,\n${q}\nThanks`, q)).toBe("Hello,\n\nThanks");
+    expect(toggleQuestion(q, q)).toBe("");
+  });
+  it("has distinct starters", () => {
+    expect(new Set(QUESTION_STARTERS.map((s) => s.text)).size).toBe(QUESTION_STARTERS.length);
   });
 });

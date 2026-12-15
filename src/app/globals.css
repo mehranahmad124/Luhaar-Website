@@ -285,3 +285,27 @@
     background: #fff !important;
   }
 }
+
+/* Compact catalogue grid (visitor's choice, see grid-toggle.tsx): more pieces per row. */
+html[data-grid="compact"] .product-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 0.75rem;
+  row-gap: 1.5rem;
+}
+@media (min-width: 768px) {
+  html[data-grid="compact"] .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+}
+@media (min-width: 1280px) {
+  html[data-grid="compact"] .product-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+html[data-grid="compact"] .product-grid .card-title {
+  font-size: 1rem;
+}
+html[data-grid="compact"] .product-grid .card-more {
+  display: none;
+}

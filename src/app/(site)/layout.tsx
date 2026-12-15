@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/public/site-header";
 import { SiteFooter } from "@/components/public/site-footer";
 import { JsonLd } from "@/components/public/json-ld";
 import { BackToTop } from "@/components/public/back-to-top";
+import { GRID_BOOT_SCRIPT } from "@/lib/grid-density";
 import { GoogleAnalyticsWithConsent, PageViewBeacon } from "@/components/public/analytics";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -49,6 +50,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <div className="flex min-h-dvh flex-col bg-parchment font-sans text-charcoal">
       <style>{brandStyle(settings.branding.colors, settings.branding.heading_font)}</style>
+      <script dangerouslySetInnerHTML={{ __html: GRID_BOOT_SCRIPT }} />
       <a href="#main" className="sr-only z-50 bg-charcoal px-4 py-2 text-soft-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>

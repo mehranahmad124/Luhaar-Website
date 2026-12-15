@@ -9,6 +9,7 @@ import { inquirySchema, MAX_ATTACHMENT_BYTES, type InquiryData, type InquiryInpu
 import { INQUIRY_TYPES, type InquiryType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { clearDraft, cleanDraft, DRAFT_FIELDS, differsFrom, draftKey, loadDraft, saveDraft } from "@/lib/inquiry-draft";
+import { QUESTION_STARTERS, toggleQuestion } from "@/lib/inquiry-starters";
 
 interface Props {
   defaultType?: InquiryType;
@@ -60,6 +61,7 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
   });
 
   const quantity = watch("quantity");
+  const message = watch("message");
 
   // Unsent text is kept in this tab (see inquiry-draft.ts) and offered back on return.
   const draftKeyRef = useRef<string | null>(null);
@@ -269,6 +271,25 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
         </label>
         <textarea {...register("message")} {...field("message")} rows={6} className="field-input min-h-36 resize-y" />
         {err("message")}
+        <div className="mt-2">
+          <p id={`${formId}-starters`} className="text-xs text-stone">
+            Add a question:
+          </p>
+          <div role="group" aria-labelledby={`${formId}-starters`} className="mt-1.5 flex flex-wrap gap-2">
+            {QUESTION_STARTERS.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                aria-pressed={(message ?? "").includes(q.text)}
+                onClick={() => setValue("message", toggleQuestion(message ?? "", q.text), { shouldDirty: true, shouldValidate: Boolean(errors.message) })}
+                className="min-h-9 border border-line px-3 text-xs text-iron transition-colors hover:border-iron aria-pressed:border-iron aria-pressed:bg-iron aria-pressed:text-soft-white"
+              >
+                <span aria-hidden>{(message ?? "").includes(q.text) ? "✓ " : "+ "}</span>
+                {q.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {allowAttachment && (
