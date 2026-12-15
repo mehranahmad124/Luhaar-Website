@@ -6,6 +6,7 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import type { CategorySummary } from "@/lib/types";
 import { CatalogView } from "@/components/public/catalog-view";
 import { PageIntro } from "@/components/public/page-intro";
+import { collectionDescription } from "@/lib/seo/descriptions";
 import Link from "next/link";
 import { FileText } from "lucide-react";
 
@@ -28,7 +29,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   return buildMetadata({
     settings,
     title: category.seoTitle || `${category.name} — Hand-Forged Iron`,
-    description: category.seoDescription || category.description || `Hand-forged ${category.name.toLowerCase()} by Craftvik, Sialkot, Pakistan.`,
+    description: category.seoDescription || collectionDescription(category, settings.business.name, settings.business.location),
     path: `/collections/${category.slug}`,
     image: category.seoImage ?? category.cover,
     noindex: category.noindex || Object.keys(sp).length > 0,

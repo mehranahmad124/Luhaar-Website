@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { findRedirect, getProductBySlug, getRelatedProducts, getSettings, searchProducts } from "@/lib/data/public";
 import { collectionPager } from "@/lib/catalog";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { productDescription } from "@/lib/seo/descriptions";
 import { productJsonLd } from "@/lib/seo/jsonld";
 import { JsonLd } from "@/components/public/json-ld";
 import { ProductDetailView } from "@/components/public/product-detail-view";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return buildMetadata({
     settings,
     title: product.seoTitle || `${product.name}${product.category ? ` — ${product.category.name}` : ""}`,
-    description: product.seoDescription || product.shortDescription || product.description,
+    description: product.seoDescription || productDescription(product, settings.business.location),
     path: `/products/${product.slug}`,
     canonical: product.canonicalUrl,
     image: product.seoImage ?? product.image,

@@ -31,7 +31,7 @@ export interface FilterOption {
 }
 
 export interface SitemapData {
-  products: { slug: string; updatedAt: string }[];
+  products: { slug: string; updatedAt: string; images?: string[] }[];
   pages: { slug: string; systemKey: string | null; updatedAt: string }[];
 }
 

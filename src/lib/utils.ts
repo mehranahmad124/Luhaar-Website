@@ -41,7 +41,12 @@ export function stripMarkdown(md: string): string {
   return md
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/[#>*_`~-]+/g, " ")
+    // Only markdown syntax: hyphens and underscores inside words ("hand-forged") are kept.
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
+    .replace(/^\s*([-*_])(\s*\1){2,}\s*$/gm, "")
+    .replace(/(\*\*|__|~~)(.+?)\1/g, "$2")
+    .replace(/(^|[^\w*])[*_](?=\S)(.+?)(?<=\S)[*_](?=[^\w*]|$)/g, "$1$2")
+    .replace(/[*`]+/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }

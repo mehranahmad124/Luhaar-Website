@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAnonClient } from "@/lib/supabase/server";
-import { toMediaImage, type MediaRow } from "@/lib/media";
+import { mediaUrl, toMediaImage, type MediaRow } from "@/lib/media";
 import { normalisePath } from "@/lib/urls";
 import type {
   CategorySummary,
@@ -290,13 +290,25 @@ export const supabaseSource: PublicSource = {
 
   async getSitemap(): Promise<SitemapData> {
     const [products, pages] = await Promise.all([
-      db().from("products").select("slug, updated_at, noindex").order("updated_at", { ascending: false }).limit(5000),
+      db().from("products").select("slug, updated_at, noindex, product_images(media_id, position, is_primary)").order("updated_at", { ascending: false }).limit(5000),
       db().from("pages").select("slug, system_key, updated_at, noindex, show_in_sitemap"),
     ]);
     if (products.error) fail("sitemap products", products.error);
     if (pages.error) fail("sitemap pages", pages.error);
+    type Row = { slug: string; updated_at: string; noindex: boolean; product_images: { media_id: string; position: number; is_primary: boolean }[] | null };
+    const rows = ((products.data ?? []) as unknown as Row[]).filter((p) => !p.noindex);
+    const ordered = (p: Row) => [...(p.product_images ?? [])].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.position - b.position).map((i) => i.media_id);
+    // One lookup for every product photo (sent in the request body, so its size is not limited by URL length).
+    const media = await getMedia(rows.flatMap(ordered));
     return {
-      products: (products.data ?? []).filter((p) => !p.noindex).map((p) => ({ slug: p.slug as string, updatedAt: p.updated_at as string })),
+      products: rows.map((p) => ({
+        slug: p.slug,
+        updatedAt: p.updated_at,
+        images: ordered(p)
+          .map((id) => media.get(id))
+          .filter((m): m is MediaImage => Boolean(m && !m.isPlaceholder))
+          .map((m) => mediaUrl(m.path)),
+      })),
       pages: (pages.data ?? [])
         .filter((p) => !p.noindex && p.show_in_sitemap)
         .map((p) => ({ slug: p.slug as string, systemKey: (p.system_key as string) ?? null, updatedAt: p.updated_at as string })),

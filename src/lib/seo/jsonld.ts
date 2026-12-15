@@ -37,7 +37,7 @@ export function breadcrumbJsonLd(items: { name: string; href: string }[]) {
  * Product structured data WITHOUT offers, prices, reviews or ratings — the site does not sell
  * online and none of those facts exist. Only verified fields that are filled in are included.
  */
-export function productJsonLd(product: ProductDetail, brandName: string) {
+export function productJsonLd(product: ProductDetail, brandName: string, countryCode = "PK") {
   const material = product.specs.find((s) => s.key === "material")?.value;
   const weight = product.specs.find((s) => s.key === "weight")?.value;
   const color = product.specs.find((s) => s.key === "colour")?.value;
@@ -56,6 +56,11 @@ export function productJsonLd(product: ProductDetail, brandName: string) {
     ...(material && { material }),
     ...(color && { color }),
     ...(weight && { weight }),
+    manufacturer: { "@type": "Organization", name: brandName, url: absoluteUrl("/") },
+    countryOfOrigin: { "@type": "Country", name: countryCode },
+    ...(product.specs.length > 0 && {
+      additionalProperty: product.specs.map((s) => ({ "@type": "PropertyValue", name: s.label, value: s.value })),
+    }),
   };
 }
 

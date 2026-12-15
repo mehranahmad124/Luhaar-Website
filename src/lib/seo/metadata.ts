@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { absoluteUrl, isPreviewContent } from "@/lib/env";
-import { mediaUrl } from "@/lib/media";
+import { cloudinaryTransform, isCloudinaryPath, mediaUrl } from "@/lib/media";
 import type { MediaImage, PublicSettings } from "@/lib/types";
 import { stripMarkdown, truncate } from "@/lib/utils";
 
@@ -34,7 +34,7 @@ export function buildMetadata(opts: BuildOptions): Metadata {
   const description = truncate(stripMarkdown(opts.description || settings.seo.default_description), 165);
   const canonical = opts.canonical ? absoluteUrl(opts.canonical) : absoluteUrl(opts.path);
   const image = opts.image ?? settings.shareImage;
-  const ogImage = image && !image.path.endsWith(".svg") ? [{ url: absoluteUrl(mediaUrl(image.path)), width: image.width ?? undefined, height: image.height ?? undefined, alt: image.alt }] : undefined;
+  const ogImage = image && !image.path.endsWith(".svg") ? [shareImage(image)] : undefined;
   const noindex = opts.noindex || isPreviewContent();
 
   return {
@@ -53,4 +53,17 @@ export function buildMetadata(opts: BuildOptions): Metadata {
     twitter: { card: ogImage ? "summary_large_image" : "summary", title, description, images: ogImage?.map((i) => i.url) },
     robots: noindex ? { index: false, follow: true } : { index: true, follow: true },
   };
+}
+
+/**
+ * Link previews (WhatsApp, Facebook, LinkedIn, X) expect a landscape image of about 1200x630 and
+ * often skip large files. Cloudinary images are fitted whole into that frame (tall product shots
+ * would lose most of the piece if cropped), padded with their own predominant colour;
+ * other images are used as uploaded.
+ */
+function shareImage(image: MediaImage) {
+  if (isCloudinaryPath(image.path)) {
+    return { url: cloudinaryTransform(image.path, "c_pad,w_1200,h_630,b_auto:predominant,q_auto,f_jpg"), width: 1200, height: 630, alt: image.alt };
+  }
+  return { url: absoluteUrl(mediaUrl(image.path)), width: image.width ?? undefined, height: image.height ?? undefined, alt: image.alt };
 }

@@ -3,13 +3,14 @@ import { catalogHref, collectionPager, parseCatalogQuery } from "@/lib/catalog";
 import { csvCell, toCsv } from "@/lib/admin/csv";
 import { renderMarkdown, sanitizePlainText } from "@/lib/markdown";
 import { isSafeLink, normalisePath, pagePath, safeRedirectPath } from "@/lib/urls";
-import { clampInt, normaliseWhatsApp, slugify, SLUG_PATTERN, timeZoneOffsetMinutes } from "@/lib/utils";
+import { clampInt, normaliseWhatsApp, slugify, SLUG_PATTERN, stripMarkdown, timeZoneOffsetMinutes } from "@/lib/utils";
 import { inquirySchema, matchesMagicBytes, safeFilename, validateAttachment } from "@/lib/validation/inquiry";
 import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@/lib/validation/admin";
 import { COMPARE_MAX, compareRows, compareUrl, INQUIRY_LIST_MAX, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
 import { cleanDraft, differsFrom } from "@/lib/inquiry-draft";
 import { convertMeasurements, defaultUnits, hasMeasurement } from "@/lib/units";
 import { QUESTION_STARTERS, toggleQuestion } from "@/lib/inquiry-starters";
+import { collectionDescription, fillDescription, productDescription, systemPageTitle } from "@/lib/seo/descriptions";
 
 describe("slugify", () => {
   it("creates URL-safe slugs", () => {
@@ -306,5 +307,42 @@ describe("default measurement units", () => {
     expect(defaultUnits("America/Toronto")).toBe("metric");
     expect(defaultUnits("Europe/London")).toBe("metric");
     expect(defaultUnits(undefined)).toBe("metric");
+  });
+});
+
+describe("SEO descriptions and titles", () => {
+  it("tops up a short description with whole sentences up to 160 characters", () => {
+    const d = productDescription({ shortDescription: "A sturdy fixed-blade knife", description: "", sku: "KN-01" }, "Sialkot, Pakistan");
+    expect(d).toBe("A sturdy fixed-blade knife. Hand-forged in Sialkot, Pakistan. Ref. KN-01. Ask us about wholesale orders, custom sizes and shipping.");
+    expect(d.length).toBeLessThanOrEqual(160);
+  });
+  it("adds nothing that would run past the limit", () => {
+    const long = "x".repeat(150);
+    expect(fillDescription(long, ["Too long to fit here."])).toBe(`${long}.`);
+  });
+  it("uses the first paragraph when there is no short description", () => {
+    expect(productDescription({ shortDescription: "", description: "First part.\n\nSecond part.", sku: "A" }, "")).toMatch(/^First part\. Ref\. A\./);
+  });
+  it("describes collections", () => {
+    expect(collectionDescription({ name: "Rings", description: "Iron rings formed and finished by hand." }, "Craftvik", "Sialkot, Pakistan")).toBe(
+      "Iron rings formed and finished by hand. Browse Craftvik's rings, made by hand in Sialkot, Pakistan. Wholesale, custom and international orders welcome.",
+    );
+  });
+  it("gives main pages descriptive titles", () => {
+    expect(systemPageTitle("about", "About Us", "Sialkot, Pakistan")).toBe("About Us — Hand-Forged Iron Makers in Sialkot");
+    expect(systemPageTitle("contact", "Contact Us", "")).toBe("Contact Us — Wholesale & Custom Inquiries");
+    expect(systemPageTitle("privacy_policy", "Privacy Policy", "Sialkot")).toBe("Privacy Policy");
+  });
+});
+
+describe("stripMarkdown", () => {
+  it("keeps hyphens and underscores inside words", () => {
+    expect(stripMarkdown("A fixed-blade, hand-forged knife")).toBe("A fixed-blade, hand-forged knife");
+    expect(stripMarkdown("file_name stays")).toBe("file_name stays");
+  });
+  it("removes markdown syntax", () => {
+    expect(stripMarkdown("## Heading\n\n- **Bold** and *italic* and _under_\n- [a link](https://x.y) ![img](a.png)\n> quote\n\n---\n`code`")).toBe(
+      "Heading Bold and italic and under a link quote code",
+    );
   });
 });
