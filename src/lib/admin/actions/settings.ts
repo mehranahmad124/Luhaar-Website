@@ -12,6 +12,7 @@ import {
   analyticsSettingsSchema,
   brandingSettingsSchema,
   businessSettingsSchema,
+  chatgptHelperSettingsSchema,
   inquirySettingsSchema,
   inviteSchema,
   preferenceSettingsSchema,
@@ -29,6 +30,7 @@ const SETTINGS = {
   analytics: { schema: analyticsSettingsSchema, isPublic: true, permission: "settings.write" },
   inquiry: { schema: inquirySettingsSchema, isPublic: false, permission: "settings.write" },
   seo: { schema: seoSettingsSchema, isPublic: true, permission: "seo.write" },
+  chatgpt_helper: { schema: chatgptHelperSettingsSchema, isPublic: false, permission: "settings.write" },
 } as const;
 export type SettingKey = keyof typeof SETTINGS;
 

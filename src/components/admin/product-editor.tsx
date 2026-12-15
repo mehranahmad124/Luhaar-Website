@@ -13,8 +13,10 @@ import { slugify } from "@/lib/utils";
 import { Card, Field, Notice } from "@/components/admin/ui";
 import { ConfirmButton, SerpPreview, SortableList, useUnsavedChanges } from "@/components/admin/client-ui";
 import { MarkdownEditor } from "@/components/admin/markdown-editor";
-import { ImageField, MediaPicker, MediaUploader, thumbUrl, VideoField } from "@/components/admin/media";
+import { ImageField, MediaPicker, MediaUploader, thumbUrl, uploadImage, VideoField } from "@/components/admin/media";
 import { toast } from "@/components/admin/toast";
+import { ChatgptHelperPanel } from "@/components/admin/chatgpt-helper";
+import { matchCategory, matchSpecs, type ChatgptAnswer, type ChatgptHelperSettings, type InstructionContext } from "@/lib/chatgpt-helper";
 
 type Img = { id: string; path: string; alt_text: string };
 type SpecValue = { value_text: string; value_number: string; unit: string };
@@ -73,11 +75,17 @@ export function ProductEditor({
   categories,
   specDefinitions,
   permissions,
+  chatgpt,
+  chatgptContext,
+  canEditSettings = false,
 }: {
   product: EditorProduct | null;
   categories: CategoryOption[];
   specDefinitions: SpecDefinition[];
   permissions: { write: boolean; publish: boolean; remove: boolean };
+  chatgpt?: ChatgptHelperSettings;
+  chatgptContext?: InstructionContext;
+  canEditSettings?: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -168,6 +176,87 @@ export function ProductEditor({
     const next = [...current, ...assets.filter((a) => !current.some((c) => c.id === a.id)).map((a) => ({ id: a.id, path: a.path, alt_text: a.alt_text }))];
     setValue("images", next, { shouldDirty: true });
   };
+  /* ─── ChatGPT helper ─── */
+  const [beforeFill, setBeforeFill] = useState<FormValues | null>(null);
+  const [aiAlt, setAiAlt] = useState("");
+
+  const applyAnswer = (a: ChatgptAnswer) => {
+    const prev = getValues();
+    setBeforeFill(prev);
+    const opts = { shouldDirty: true } as const;
+    const filled: string[] = [];
+    const text = (field: "name" | "short_description" | "description" | "craftsmanship_notes" | "care_instructions" | "customization_notes" | "seo_title" | "seo_description", label: string) => {
+      if (!a[field]) return;
+      setValue(field, a[field], opts);
+      filled.push(label);
+    };
+    text("name", "name");
+    if (a.name && !slugTouched) setValue("slug", slugify(a.name), opts);
+    text("short_description", "short description");
+    text("description", "description");
+    text("craftsmanship_notes", "craftsmanship");
+    text("care_instructions", "care");
+    if (prev.customization_available) text("customization_notes", "customisation");
+    text("seo_title", "SEO title");
+    text("seo_description", "meta description");
+    if (a.tags.length) {
+      setValue("tags", [...new Set([...prev.tags, ...a.tags])], opts);
+      filled.push("tags");
+    }
+    if (!prev.primary_category_id && a.category) {
+      const cat = matchCategory(a.category, categories);
+      if (cat) {
+        setValue("primary_category_id", cat.id, opts);
+        filled.push("category");
+      }
+    }
+    const { values: specValues, skipped } = matchSpecs(a.specs, specDefinitions);
+    if (Object.keys(specValues).length) {
+      setValue("specs", { ...prev.specs, ...specValues }, opts);
+      filled.push(`${Object.keys(specValues).length} specification(s)`);
+    }
+    // Alt text: fill photos that have none (the ChatGPT photo pasted next gets it too).
+    if (a.alt_text) {
+      setAiAlt(a.alt_text);
+      const missing = prev.images.filter((i) => !i.alt_text);
+      if (missing.length) {
+        void Promise.all(missing.map((i) => updateMediaAlt(i.id, a.alt_text))).then((results) => {
+          if (results.every((r) => r.ok)) setValue("images", getValues("images").map((i) => (i.alt_text ? i : { ...i, alt_text: a.alt_text })), opts);
+        });
+        filled.push("alt text");
+      }
+    }
+    toast.success(`Filled from ChatGPT: ${filled.join(", ")}. Check everything, then save.`);
+    if (skipped.length) toast.info(`Not filled (no matching field or unclear value): ${skipped.join(", ")}.`);
+  };
+
+  const undoFill = () => {
+    if (!beforeFill) return;
+    // Photos and their alt texts are kept: they are already in the media library.
+    reset({ ...beforeFill, images: getValues("images") }, { keepDefaultValues: true });
+    setBeforeFill(null);
+    toast.info("ChatGPT's details were removed. Photos you added are kept.");
+  };
+
+  const addChatgptPhoto = async (file: File) => {
+    const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") ?? "png";
+    const base = slugify(getValues("name") || getValues("sku") || "product") || "product";
+    const named = new File([file], `${base}-chatgpt-${Date.now()}.${ext}`, { type: file.type });
+    try {
+      const asset = await uploadImage(named, { folder: "products" });
+      let alt = asset.alt_text;
+      if (!alt && aiAlt) {
+        const r = await updateMediaAlt(asset.id, aiAlt);
+        if (r.ok) alt = aiAlt;
+      }
+      const current = getValues("images").filter((i) => i.id !== asset.id);
+      setValue("images", [{ id: asset.id, path: asset.path, alt_text: alt }, ...current], { shouldDirty: true });
+      toast.success("ChatGPT's photo is now the main image. Your original is kept below it — drag to reorder or remove it.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not add the photo");
+    }
+  };
+
   const addTag = () => {
     const t = tagInput.trim();
     if (t && !values.tags.includes(t)) setValue("tags", [...values.tags, t], { shouldDirty: true });
@@ -195,6 +284,19 @@ export function ProductEditor({
               </button>
             </div>
           </Notice>
+        )}
+
+        {!readOnly && chatgpt && chatgptContext && (
+          <ChatgptHelperPanel
+            mainImage={values.images[0] ?? null}
+            settings={chatgpt}
+            context={chatgptContext}
+            canEditSettings={canEditSettings}
+            onAnswer={applyAnswer}
+            onImage={addChatgptPhoto}
+            onUndo={undoFill}
+            canUndo={Boolean(beforeFill)}
+          />
         )}
 
         <Card title="Basic information">
@@ -248,6 +350,8 @@ export function ProductEditor({
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-medium text-admin-muted">{i === 0 ? "Main image" : `Gallery image ${i + 1}`}</p>
                         <input
+                          // Re-mount when alt text is set elsewhere (e.g. filled from ChatGPT).
+                          key={img.alt_text}
                           aria-label={`Alt text for image ${i + 1}`}
                           defaultValue={img.alt_text}
                           placeholder="Describe the photograph (alt text)"

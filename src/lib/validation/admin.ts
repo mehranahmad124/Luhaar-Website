@@ -4,6 +4,7 @@ import { SLUG_PATTERN } from "@/lib/utils";
 import { parseVideo, VIDEO_URL_MAX, videoUrlProblem } from "@/lib/video";
 import { HIGHLIGHT_ICONS } from "@/lib/types";
 import { cleanDesigns } from "@/lib/homepage-designs";
+import { isGptUrl } from "@/lib/chatgpt-helper";
 
 /** Optional YouTube or Cloudinary video link; empty means none. */
 const videoUrl = z
@@ -289,6 +290,17 @@ export const inquirySettingsSchema = z.object({
   send_acknowledgment: checkbox,
   acknowledgment_subject: z.string().trim().max(120),
   acknowledgment_body: z.string().trim().max(2000),
+});
+
+export const chatgptHelperSettingsSchema = z.object({
+  gpt_url: z
+    .string()
+    .trim()
+    .max(300)
+    .refine((v) => v === "" || isGptUrl(v), "Paste your Custom GPT's link, e.g. https://chatgpt.com/g/g-abc123-product-studio"),
+  photo_style: z.string().trim().max(600),
+  writing_tone: z.string().trim().max(400),
+  extra_notes: z.string().trim().max(1000),
 });
 
 /* ─── SEO redirects ─────────────────────────────────────────────────── */

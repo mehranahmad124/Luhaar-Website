@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { Check, Copy } from "lucide-react";
+import { buildGptInstructions, PHOTO_STYLES, type ChatgptHelperSettings, type InstructionContext } from "@/lib/chatgpt-helper";
 import Link from "next/link";
 import { THEME_PRESETS } from "@/lib/theme";
 
@@ -14,7 +16,7 @@ import { ImageField } from "@/components/admin/media";
 import { toast } from "@/components/admin/toast";
 
 type Img = { id: string; path: string; alt_text: string };
-const TABS = ["Business", "Branding", "Inquiries", "Preferences", "Analytics"] as const;
+const TABS = ["Business", "Branding", "Inquiries", "Preferences", "Analytics", "ChatGPT helper"] as const;
 
 function useSave(key: string) {
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -38,9 +40,13 @@ function Text({ id, label, value, onChange, error, help, type = "text", max }: {
 
 export function SettingsForms(props: {
   business: BusinessSettings; branding: BrandingSettings; preferences: PreferenceSettings; analytics: AnalyticsSettings; inquiry: InquirySettings;
-  media: Record<string, Img>; emailConfigured: boolean; canWrite: boolean;
+  media: Record<string, Img>; emailConfigured: boolean; canWrite: boolean; chatgpt: ChatgptHelperSettings; chatgptContext: InstructionContext;
 }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Business");
+  // /admin/settings#chatgpt opens the ChatGPT helper tab (linked from the product editor).
+  useEffect(() => {
+    if (window.location.hash === "#chatgpt") setTab("ChatGPT helper");
+  }, []);
   return (
     <div>
       <div role="tablist" aria-label="Settings sections" className="mb-4 flex flex-wrap gap-1 border-b border-admin-border">
@@ -56,6 +62,7 @@ export function SettingsForms(props: {
         {tab === "Inquiries" && <InquiryForm initial={props.inquiry} emailConfigured={props.emailConfigured} />}
         {tab === "Preferences" && <PreferencesForm initial={props.preferences} media={props.media} />}
         {tab === "Analytics" && <AnalyticsForm initial={props.analytics} />}
+        {tab === "ChatGPT helper" && <ChatgptHelperForm initial={props.chatgpt} context={props.chatgptContext} />}
       </fieldset>
     </div>
   );
@@ -270,5 +277,94 @@ function AnalyticsForm({ initial }: { initial: AnalyticsSettings }) {
         Save analytics settings
       </button>
     </Card>
+  );
+}
+
+function ChatgptHelperForm({ initial, context }: { initial: ChatgptHelperSettings; context: InstructionContext }) {
+  const [v, setV] = useState(initial);
+  const [copied, setCopied] = useState(false);
+  const { errors, pending, save } = useSave("chatgpt_helper");
+  const instructions = buildGptInstructions(v, context);
+  const presetId = PHOTO_STYLES.find((p) => p.prompt === v.photo_style)?.id ?? "custom";
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(instructions);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Could not copy. Select the text and press Ctrl+C.");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card title="ChatGPT helper" description="Use your own ChatGPT Plus account to make product photos and write product details. Nothing is sent to ChatGPT by the website, and it costs nothing extra.">
+        <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+          <li>Choose the photo style and writing tone below, then click <strong>Save</strong>.</li>
+          <li>
+            In ChatGPT, open <strong>Explore GPTs → Create → Configure</strong>{" "}
+            (<a href="https://chatgpt.com/gpts/editor" target="_blank" rel="noreferrer" className="underline">open it</a>).
+          </li>
+          <li>Name it, for example “{context.brandName} Product Studio”, click <strong>Copy instructions</strong> below and paste them into the <strong>Instructions</strong> box.</li>
+          <li>Under <strong>Capabilities</strong>, make sure <strong>Image Generation</strong> is ticked.</li>
+          <li>Click <strong>Create</strong>, choose <strong>Only me</strong>, then <strong>Copy link</strong> and paste the link below. Save again.</li>
+        </ol>
+        <p className="admin-help mt-3">Then, in any product: upload a photo and click <strong>Send to ChatGPT</strong>. If you add categories or specification fields later, copy the instructions into the GPT again.</p>
+      </Card>
+
+      <Card title="Style">
+        <div className="grid gap-4">
+          <Field label="Your Custom GPT link" htmlFor="cg-url" error={errors.gpt_url} help="Leave empty to use a normal ChatGPT chat (you will then paste the instructions yourself each time).">
+            <input id="cg-url" className="admin-input" placeholder="https://chatgpt.com/g/g-…" value={v.gpt_url} onChange={(e) => setV({ ...v, gpt_url: e.target.value })} />
+          </Field>
+          <Field label="Photo style" htmlFor="cg-preset">
+            <select
+              id="cg-preset"
+              className="admin-input"
+              value={presetId}
+              onChange={(e) => {
+                const p = PHOTO_STYLES.find((x) => x.id === e.target.value);
+                if (p) setV({ ...v, photo_style: p.prompt });
+              }}
+            >
+              {PHOTO_STYLES.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+              <option value="custom" disabled>
+                Custom (edited below)
+              </option>
+            </select>
+          </Field>
+          <Field label="Photo style description" htmlFor="cg-style" error={errors.photo_style} help="What ChatGPT is told about the background and lighting. You can edit it.">
+            <textarea id="cg-style" rows={3} maxLength={600} className="admin-textarea" value={v.photo_style} onChange={(e) => setV({ ...v, photo_style: e.target.value })} />
+          </Field>
+          <Field label="Writing tone" htmlFor="cg-tone" error={errors.writing_tone}>
+            <textarea id="cg-tone" rows={2} maxLength={400} className="admin-textarea" value={v.writing_tone} onChange={(e) => setV({ ...v, writing_tone: e.target.value })} />
+          </Field>
+          <Field label="Anything else ChatGPT should know (optional)" htmlFor="cg-extra" error={errors.extra_notes} help="e.g. “All our blades are Damascus steel unless the photo clearly shows otherwise.”">
+            <textarea id="cg-extra" rows={2} maxLength={1000} className="admin-textarea" value={v.extra_notes} onChange={(e) => setV({ ...v, extra_notes: e.target.value })} />
+          </Field>
+        </div>
+        <button type="button" className="admin-btn-primary mt-4" disabled={pending} onClick={() => save(v)}>
+          Save ChatGPT helper
+        </button>
+      </Card>
+
+      <Card
+        title="Instructions for your Custom GPT"
+        description={`${instructions.length.toLocaleString()} of 8,000 characters. Includes your categories and specification fields.`}
+        actions={
+          <button type="button" className="admin-btn-secondary h-8" onClick={() => void copy()}>
+            {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />} {copied ? "Copied" : "Copy instructions"}
+          </button>
+        }
+      >
+        {instructions.length > 8000 && <div className="mb-3"><Notice tone="warning">These instructions are longer than ChatGPT allows. Shorten the style, tone or extra notes.</Notice></div>}
+        <textarea readOnly rows={14} aria-label="Custom GPT instructions" className="admin-textarea font-mono text-xs" value={instructions} onFocus={(e) => e.target.select()} />
+      </Card>
+    </div>
   );
 }

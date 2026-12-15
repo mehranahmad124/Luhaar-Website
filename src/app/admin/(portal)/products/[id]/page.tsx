@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
-import { categoryOptions, mediaByIds, specDefinitions } from "@/lib/admin/queries";
+import { categoryOptions, chatgptHelperSettings, chatgptInstructionContext, mediaByIds, specDefinitions } from "@/lib/admin/queries";
 import { PageHeader } from "@/components/admin/ui";
 import { ProductEditor, type EditorProduct } from "@/components/admin/product-editor";
 
@@ -12,7 +12,8 @@ export default async function ProductEditPage({ params }: { params: Promise<{ id
   const isNew = id === "new";
   if (!isNew && !/^[0-9a-f-]{36}$/.test(id)) notFound();
 
-  const [categories, defs] = await Promise.all([categoryOptions(session.db), specDefinitions(session.db)]);
+  const [categories, defs, chatgpt] = await Promise.all([categoryOptions(session.db), specDefinitions(session.db), chatgptHelperSettings()]);
+  const chatgptContext = await chatgptInstructionContext(session.db, categories, defs);
   let product: EditorProduct | null = null;
 
   if (!isNew) {
@@ -71,6 +72,9 @@ export default async function ProductEditPage({ params }: { params: Promise<{ id
         product={product}
         categories={categories}
         specDefinitions={defs}
+        chatgpt={chatgpt}
+        chatgptContext={chatgptContext}
+        canEditSettings={session.can("settings.write")}
         permissions={{ write: session.can("products.write"), publish: session.can("products.publish"), remove: session.can("products.delete") }}
       />
     </>

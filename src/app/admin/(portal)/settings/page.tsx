@@ -1,5 +1,5 @@
 import { requirePermission } from "@/lib/auth/session";
-import { mediaByIds } from "@/lib/admin/queries";
+import { chatgptHelperSettings, chatgptInstructionContext, mediaByIds } from "@/lib/admin/queries";
 import { DEFAULT_ANALYTICS, DEFAULT_BRANDING, DEFAULT_BUSINESS, DEFAULT_PREFERENCES } from "@/lib/data/defaults";
 import { isEmailConfigured } from "@/lib/email";
 import type { InquirySettings } from "@/lib/types";
@@ -24,6 +24,7 @@ export default async function SettingsPage() {
   const branding = get("branding", DEFAULT_BRANDING);
   branding.colors = { ...DEFAULT_BRANDING.colors, ...branding.colors };
   const preferences = get("preferences", DEFAULT_PREFERENCES);
+  const [chatgpt, chatgptContext] = await Promise.all([chatgptHelperSettings(), chatgptInstructionContext(session.db)]);
   const media = await mediaByIds(session.db, [branding.logo_media_id, branding.alt_logo_media_id, branding.favicon_media_id, preferences.default_share_image_id]);
 
   return (
@@ -36,6 +37,8 @@ export default async function SettingsPage() {
         analytics={get("analytics", DEFAULT_ANALYTICS)}
         inquiry={get("inquiry", DEFAULT_INQUIRY)}
         media={Object.fromEntries(media)}
+        chatgpt={chatgpt}
+        chatgptContext={chatgptContext}
         emailConfigured={isEmailConfigured()}
         canWrite={session.can("settings.write")}
       />
