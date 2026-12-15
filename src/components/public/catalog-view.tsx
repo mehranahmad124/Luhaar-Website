@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { AutoSubmitForm } from "@/components/public/auto-submit";
 import { MobileCollapse } from "@/components/public/mobile-collapse";
 import { ProductGrid } from "@/components/public/product-card";
+import { JsonLd } from "@/components/public/json-ld";
+import { itemListJsonLd } from "@/lib/seo/jsonld";
 
 interface Props {
   basePath: string;
@@ -138,7 +140,10 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
       </div>
 
       {result.items.length > 0 ? (
-        <ProductGrid products={result.items} priorityCount={4} />
+        <>
+          <ProductGrid products={result.items} priorityCount={4} />
+          {!query.query && <JsonLd data={itemListJsonLd(result.items, firstShown - 1)} />}
+        </>
       ) : (
         <div className="border border-dashed border-line bg-soft-white/60 px-6 py-16 text-center">
           <h2 className="font-serif text-2xl text-charcoal">{hasConstraints ? "No pieces match your search" : "New pieces are on their way"}</h2>

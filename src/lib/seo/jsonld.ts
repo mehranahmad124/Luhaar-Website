@@ -58,3 +58,30 @@ export function productJsonLd(product: ProductDetail, brandName: string) {
     ...(weight && { weight }),
   };
 }
+
+/** Home page only: tells search engines the site's name, shown above results. */
+export function websiteJsonLd(settings: PublicSettings) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: settings.business.name,
+    url: absoluteUrl("/"),
+    ...(settings.business.description && { description: settings.business.description }),
+    inLanguage: settings.preferences.language || "en",
+    publisher: { "@type": "Organization", name: settings.business.name, url: absoluteUrl("/") },
+  };
+}
+
+/** The pieces listed on a catalogue page, in the order shown (summary-page carousel markup). */
+export function itemListJsonLd(products: { name: string; slug: string }[], offset = 0) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    itemListElement: products.map((p, i) => ({
+      "@type": "ListItem",
+      position: offset + i + 1,
+      url: absoluteUrl(`/products/${p.slug}`),
+      name: p.name,
+    })),
+  };
+}
