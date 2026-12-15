@@ -105,6 +105,8 @@ export function ProductGallery({ images, productName, video = null }: { images: 
           className="group relative block aspect-[4/5] w-full cursor-zoom-in touch-pan-y overflow-hidden"
           aria-label={`Enlarge image ${index + 1} of ${images.length}`}
         >
+          {/* The whole photo is shown (never cropped); a blurred copy fills the spare space. */}
+          <Image src={mediaUrl(current.path)} alt="" aria-hidden fill sizes="(min-width: 768px) 50vw, 100vw" unoptimized={current.path.endsWith(".svg")} className="scale-110 object-cover opacity-60 blur-2xl" />
           <Image
             src={mediaUrl(current.path)}
             alt={current.alt || productName}
@@ -113,8 +115,7 @@ export function ProductGallery({ images, productName, video = null }: { images: 
             fetchPriority={index === 0 ? "high" : undefined}
             sizes="(min-width: 768px) 50vw, 100vw"
             unoptimized={current.path.endsWith(".svg")}
-            className="object-cover"
-            style={{ objectPosition: objectPosition(current) }}
+            className="object-contain"
           />
           <span className="absolute right-3 bottom-3 grid h-10 w-10 place-items-center rounded-full print:hidden bg-soft-white/90 text-charcoal opacity-80 transition-opacity group-hover:opacity-100">
             <ZoomIn className="h-4 w-4" aria-hidden />

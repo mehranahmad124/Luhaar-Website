@@ -22,6 +22,7 @@ export function ProductCard({ product, priority }: { product: Card; priority?: b
         <ForgedImage
           image={product.image}
           ratio="4/5"
+          fit="contain"
           sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 46vw"
           priority={priority}
           imgClassName="transition-transform duration-700 ease-[var(--ease-forge)] group-hover:scale-[1.03]"
