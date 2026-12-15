@@ -50,6 +50,8 @@ export const ADMIN_NAV: { href: string; label: string; permission: Permission; i
   { href: "/admin/media", label: "Media Library", permission: "media.read", icon: "Images" },
   { href: "/admin/inquiries", label: "Customer Inquiries", permission: "inquiries.read", icon: "Inbox" },
   { href: "/admin/homepage", label: "Homepage", permission: "homepage.read", icon: "Home" },
+  { href: "/admin/layout", label: "Layout", permission: "settings.read", icon: "LayoutTemplate" },
+  { href: "/admin/theme", label: "Color Theme", permission: "settings.read", icon: "Palette" },
   { href: "/admin/pages", label: "Website Pages", permission: "pages.read", icon: "FileText" },
   { href: "/admin/navigation", label: "Navigation Menus", permission: "navigation.read", icon: "Menu" },
   { href: "/admin/seo", label: "SEO Manager", permission: "seo.read", icon: "Search" },

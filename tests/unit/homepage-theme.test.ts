@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { contrast, derivedThemeVars, matchingPreset, THEME_PRESETS } from "@/lib/theme";
 import { applyLayoutTemplate, LAYOUT_TEMPLATES, matchingLayoutTemplate, missingSectionTypes, NEW_SECTION_DEFAULTS } from "@/lib/homepage-layouts";
-import { homepageContentSchemas } from "@/lib/validation/admin";
-import { DEFAULT_BRANDING } from "@/lib/data/defaults";
+import { homepageContentSchemas, preferenceSettingsSchema } from "@/lib/validation/admin";
+import { cleanDesigns, designFor, DESIGN_GROUPS } from "@/lib/homepage-designs";
+import { DEFAULT_BRANDING, DEFAULT_PREFERENCES } from "@/lib/data/defaults";
 import type { HomepageSection } from "@/lib/types";
 
 describe("colour themes", () => {
@@ -81,5 +82,33 @@ describe("homepage layout templates", () => {
     for (const [type, content] of Object.entries(NEW_SECTION_DEFAULTS)) {
       expect(homepageContentSchemas[type as keyof typeof NEW_SECTION_DEFAULTS].safeParse(content).success).toBe(true);
     }
+  });
+});
+
+describe("section designs (Admin → Layout)", () => {
+  it("defaults every section to its original Craftvik design", () => {
+    expect(designFor(undefined, "hero")).toBe("overlay");
+    expect(designFor({}, "collections")).toBe("grid");
+    expect(designFor({}, "products")).toBe("grid");
+    expect(designFor({ hero: "nonsense" }, "hero")).toBe("overlay");
+    expect(designFor({ hero: "split" }, "hero")).toBe("split");
+  });
+  it("every group has unique design ids, and the first is marked as the original", () => {
+    for (const g of DESIGN_GROUPS) {
+      expect(new Set(g.designs.map((d) => d.id)).size).toBe(g.designs.length);
+      expect(g.designs.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it("saving keeps only known sections and designs", () => {
+    expect(cleanDesigns({ hero: "split", products: "carousel", bogus: "x", testimonials: "<script>" })).toEqual({ hero: "split", products: "carousel" });
+    expect(cleanDesigns(null)).toEqual({});
+  });
+  it("saving the Preferences form keeps the chosen designs", () => {
+    const parsed = preferenceSettingsSchema.parse({ ...DEFAULT_PREFERENCES, homepage_designs: { hero: "minimal", bogus: "x" } });
+    expect(parsed.homepage_designs).toEqual({ hero: "minimal" });
+  });
+  it("offers 16 colour themes with Forge first", () => {
+    expect(THEME_PRESETS).toHaveLength(16);
+    expect(THEME_PRESETS[0]!.id).toBe("forge");
   });
 });

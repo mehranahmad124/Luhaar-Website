@@ -5,7 +5,9 @@ import { audit, dbError, refreshPublic, runAction, UserError, type ActionResult 
 import { TAGS } from "@/lib/cache-tags";
 import { absoluteUrl } from "@/lib/env";
 import { createServiceClient } from "@/lib/supabase/server";
-import { contrast } from "@/lib/theme";
+import { contrast, THEME_PRESETS } from "@/lib/theme";
+import { cleanDesigns } from "@/lib/homepage-designs";
+import { DEFAULT_BRANDING, DEFAULT_PREFERENCES } from "@/lib/data/defaults";
 import {
   analyticsSettingsSchema,
   brandingSettingsSchema,
@@ -51,6 +53,36 @@ export async function saveSettings(key: string, input: unknown): Promise<ActionR
     await audit(session, `settings.${key}`, "settings", key, { fields: Object.keys(value as object) });
     refreshPublic([TAGS.settings], ["/"]);
     return { ok: true, message: "Settings saved" };
+  });
+}
+
+/** Admin → Layout: saves the homepage section designs. Goes live straight away. */
+export async function saveHomepageDesigns(input: unknown): Promise<ActionResult> {
+  return runAction("settings.write", async (session) => {
+    const designs = cleanDesigns(input);
+    const { data } = await session.db.from("site_settings").select("value").eq("key", "preferences").maybeSingle();
+    const value = { ...DEFAULT_PREFERENCES, ...((data?.value as object) ?? {}), homepage_designs: designs };
+    const { error } = await session.db.from("site_settings").upsert({ key: "preferences", value, is_public: SETTINGS.preferences.isPublic, updated_by: session.user.id });
+    if (error) dbError(error, "Saving layout");
+    await audit(session, "settings.homepage_designs", "settings", "preferences", { designs });
+    refreshPublic([TAGS.settings, TAGS.homepage], ["/"]);
+    return { ok: true, message: "Layout saved — live on the website now" };
+  });
+}
+
+/** Admin → Color theme: applies a ready-made theme (colours and heading font). Goes live straight away. */
+export async function saveColorTheme(themeId: string): Promise<ActionResult> {
+  return runAction("settings.write", async (session) => {
+    const preset = THEME_PRESETS.find((t) => t.id === themeId);
+    if (!preset) throw new UserError("Unknown colour theme.");
+    const { data } = await session.db.from("site_settings").select("value").eq("key", "branding").maybeSingle();
+    const current = { ...DEFAULT_BRANDING, ...((data?.value as object) ?? {}) };
+    const value = brandingSettingsSchema.parse({ ...current, colors: { ...preset.colors }, heading_font: preset.heading_font });
+    const { error } = await session.db.from("site_settings").upsert({ key: "branding", value, is_public: SETTINGS.branding.isPublic, updated_by: session.user.id });
+    if (error) dbError(error, "Saving colour theme");
+    await audit(session, "settings.color_theme", "settings", "branding", { theme: preset.id });
+    refreshPublic([TAGS.settings], ["/"]);
+    return { ok: true, message: `"${preset.name}" theme is now live` };
   });
 }
 

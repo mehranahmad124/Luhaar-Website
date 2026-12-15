@@ -2,14 +2,14 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Eye, Loader2, Monitor, Plus, Smartphone, X } from "lucide-react";
+import { Eye, History, Info, LayoutTemplate, Loader2, Monitor, PanelsTopLeft, Plus, Rocket, Smartphone, X } from "lucide-react";
 import { publishHomepage, saveHomepageDraft } from "@/lib/admin/actions/content";
 import type { CategoryOption } from "@/lib/admin/queries";
 import { HIGHLIGHT_ICONS, HOMEPAGE_SECTION_LABELS, type CtaLink, type HighlightIcon, type HomepageSection } from "@/lib/types";
 import { applyLayoutTemplate, matchingLayoutTemplate, missingSectionTypes, SECTION_DESCRIPTIONS } from "@/lib/homepage-layouts";
 import { LayoutPicker, SectionSketch } from "@/components/admin/layout-picker";
 import { cn } from "@/lib/utils";
-import { Badge, Card, Field, Notice } from "@/components/admin/ui";
+import { Card, Field } from "@/components/admin/ui";
 import { SortableList, useUnsavedChanges } from "@/components/admin/client-ui";
 import { ImageField, VideoField } from "@/components/admin/media";
 import { toast } from "@/components/admin/toast";
@@ -18,8 +18,8 @@ type Img = { id: string; path: string; alt_text: string };
 type MediaMap = Record<string, Img>;
 
 export function HomepageEditor({
-  sections: initial, media: initialMedia, categories, products, canWrite,
-}: { sections: HomepageSection[]; media: MediaMap; categories: CategoryOption[]; products: { id: string; label: string }[]; canWrite: boolean }) {
+  sections: initial, media: initialMedia, categories, products, canWrite, history,
+}: { sections: HomepageSection[]; media: MediaMap; categories: CategoryOption[]; products: { id: string; label: string }[]; canWrite: boolean; history?: React.ReactNode }) {
   const [sections, setSections] = useState(initial);
   const [media, setMedia] = useState(initialMedia);
   const [open, setOpen] = useState<string | null>(initial[0]?.id ?? null);
@@ -27,6 +27,8 @@ export function HomepageEditor({
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<"desktop" | "mobile" | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
+  const [tab, setTab] = useState<"sections" | "templates" | "history">("sections");
+  const [publishing, setPublishing] = useState(false);
   const [pending, start] = useTransition();
   const router = useRouter();
   useUnsavedChanges(dirty && !pending);
@@ -52,6 +54,7 @@ export function HomepageEditor({
       if (r.ok) {
         setDirty(false);
         setNote("");
+        setPublishing(false);
         setPreviewKey((k) => k + 1);
         router.refresh();
       }
@@ -59,18 +62,171 @@ export function HomepageEditor({
 
   const currentLayout = matchingLayoutTemplate(sections);
   const missing = missingSectionTypes(sections);
+  const selected = sections.find((s) => s.id === open) ?? sections[0];
+  const shownCount = sections.filter((s) => s.is_enabled).length;
+  const setEnabled = (id: string, on: boolean) => {
+    setSections((list) => list.map((x) => (x.id === id ? ({ ...x, is_enabled: on } as HomepageSection) : x)));
+    setDirty(true);
+  };
 
   return (
-    <div className="space-y-6">
-      <Card title="Homepage layout" description="Choose a ready-made design for your homepage. Click a layout to see its sections, then apply it. Your text and images are kept, so you can switch back at any time. Fine-tune the sections below, then save the draft or publish.">
-        {missing.length > 0 && (
-          <Notice tone="warning">
-            {missing.map((t) => HOMEPAGE_SECTION_LABELS[t]).join(", ")} {missing.length === 1 ? "is" : "are"} not set up in your database yet. Run the migration
-            <code className="mx-1 font-mono text-xs">20261216000100_more_homepage_sections.sql</code>
-            in the Supabase SQL Editor to use {missing.length === 1 ? "it" : "them"}; templates skip missing sections until then.
-          </Notice>
+    <div className="space-y-5">
+      {/* Status bar: what is live, whether there are unsaved changes, and the main actions. */}
+      <div className="sticky top-0 z-20 -mx-1 rounded-lg border border-admin-border bg-admin-panel/95 px-4 py-3 shadow-sm backdrop-blur">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <dl className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+            <div className="flex items-center gap-2">
+              <dt className="text-admin-muted">Layout</dt>
+              <dd className="font-medium">{currentLayout ? currentLayout.name.replace(" (default)", "") : "Custom"}</dd>
+            </div>
+            <div className="flex items-center gap-2">
+              <dt className="text-admin-muted">Sections</dt>
+              <dd className="font-medium">
+                {shownCount} shown · {sections.length - shownCount} hidden
+              </dd>
+            </div>
+            <div className="flex items-center gap-2">
+              <dt className="sr-only">Status</dt>
+              <dd>
+                {dirty ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden /> Unsaved changes
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden /> All changes saved
+                  </span>
+                )}
+              </dd>
+            </div>
+          </dl>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="admin-btn-ghost" onClick={() => setPreview("desktop")}>
+              <Eye className="h-4 w-4" aria-hidden /> Preview
+            </button>
+            {canWrite && (
+              <>
+                <button type="button" className="admin-btn-secondary" disabled={pending || !dirty} onClick={() => run(false)}>
+                  Save draft
+                </button>
+                <button type="button" className="admin-btn-primary" disabled={pending} onClick={() => setPublishing(true)}>
+                  {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                  <Rocket className="h-4 w-4" aria-hidden /> Publish
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        {publishing && canWrite && (
+          <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-admin-border pt-3">
+            <div className="min-w-56 flex-1">
+              <label htmlFor="hp-note" className="admin-label">
+                Note for this version (optional)
+              </label>
+              <input id="hp-note" className="admin-input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="e.g. New winter hero image" autoFocus />
+            </div>
+            <button type="button" className="admin-btn-primary" disabled={pending} onClick={() => run(true)}>
+              {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Publish to website
+            </button>
+            <button type="button" className="admin-btn-ghost" onClick={() => setPublishing(false)}>
+              Cancel
+            </button>
+          </div>
         )}
-        <div className="mt-3">
+      </div>
+
+      {missing.length > 0 && (
+        <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <p>
+            <span className="font-medium">{missing.length} new section types are available.</span> Run{" "}
+            <code className="rounded bg-amber-100 px-1 font-mono text-xs dark:bg-amber-900">20261216000100_more_homepage_sections.sql</code> in the Supabase SQL Editor to add{" "}
+            {missing.map((t) => HOMEPAGE_SECTION_LABELS[t]).join(", ")}.
+          </p>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div role="tablist" aria-label="Homepage editor" className="flex gap-1 border-b border-admin-border">
+        {(
+          [
+            ["sections", "Sections", PanelsTopLeft],
+            ["templates", "Page templates", LayoutTemplate],
+            ["history", "Version history", History],
+          ] as const
+        ).map(([key, label, Icon]) => (
+          <button
+            key={key}
+            role="tab"
+            type="button"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={cn(
+              "-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm transition-colors",
+              tab === key ? "border-admin-accent font-semibold text-admin-text" : "border-transparent text-admin-muted hover:text-admin-text",
+            )}
+          >
+            <Icon className="h-4 w-4" aria-hidden /> {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "sections" && (
+        <div role="tabpanel" aria-label="Sections" className="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+          <fieldset disabled={!canWrite} className="lg:sticky lg:top-24">
+            <div className="mb-2 flex items-center justify-between px-1">
+              <p className="text-xs font-semibold tracking-wide text-admin-muted uppercase">Page sections</p>
+              <p className="text-xs text-admin-muted">Drag to reorder</p>
+            </div>
+            <SortableList
+              label="Homepage sections"
+              items={sections}
+              getKey={(s) => s.id}
+              onChange={(next) => {
+                setSections(next);
+                setDirty(true);
+              }}
+              render={(s) => (
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(s.id)}
+                    aria-current={selected?.id === s.id ? "true" : undefined}
+                    className={cn("flex min-w-0 flex-1 items-center gap-2.5 rounded px-1 py-0.5 text-left", selected?.id === s.id && "font-semibold")}
+                  >
+                    <SectionSketch type={s.type} className={cn("w-12 shrink-0 rounded-sm border border-admin-border", !s.is_enabled && "opacity-35 grayscale")} />
+                    <span className={cn("min-w-0 truncate text-sm", !s.is_enabled && "text-admin-muted")}>{HOMEPAGE_SECTION_LABELS[s.type]}</span>
+                    {selected?.id === s.id && <span className="ml-auto h-5 w-1 shrink-0 rounded-full bg-admin-accent" aria-hidden />}
+                  </button>
+                  <Switch checked={s.is_enabled} onChange={(on) => setEnabled(s.id, on)} label={`Show ${HOMEPAGE_SECTION_LABELS[s.type]} on the homepage`} />
+                </div>
+              )}
+            />
+          </fieldset>
+
+          {selected && (
+            <section aria-label={`${HOMEPAGE_SECTION_LABELS[selected.type]} settings`} className="admin-card overflow-hidden">
+              <div className="flex flex-wrap items-center gap-4 border-b border-admin-border bg-admin-hover/40 px-5 py-4">
+                <SectionSketch type={selected.type} className="w-24 shrink-0 rounded border border-admin-border" />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-base font-semibold">{HOMEPAGE_SECTION_LABELS[selected.type]}</h2>
+                  <p className="text-xs text-admin-muted">{SECTION_DESCRIPTIONS[selected.type]}</p>
+                </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch checked={selected.is_enabled} onChange={(on) => setEnabled(selected.id, on)} label={`Show ${HOMEPAGE_SECTION_LABELS[selected.type]} on the homepage`} disabled={!canWrite} />
+                  <span className={selected.is_enabled ? "font-medium text-emerald-700 dark:text-emerald-400" : "text-admin-muted"}>{selected.is_enabled ? "Visible" : "Hidden"}</span>
+                </label>
+              </div>
+              <fieldset disabled={!canWrite} className="p-5">
+                {renderForm(selected)}
+              </fieldset>
+            </section>
+          )}
+        </div>
+      )}
+
+      {tab === "templates" && (
+        <div role="tabpanel" aria-label="Layout templates">
           <LayoutPicker
             current={currentLayout}
             missing={missing}
@@ -78,80 +234,23 @@ export function HomepageEditor({
             onApply={(t) => {
               setSections((list) => applyLayoutTemplate(list, t));
               setDirty(true);
-              toast.success(`"${t.name}" layout applied — save the draft or publish to keep it`);
+              setTab("sections");
+              toast.success(`"${t.name}" layout applied. Review the sections, then save or publish.`);
             }}
           />
         </div>
-        {!currentLayout && <p className="mt-3 text-xs text-admin-muted">Current layout: custom (your own order and sections).</p>}
-      </Card>
+      )}
 
-      <fieldset disabled={!canWrite}>
-        <SortableList
-          label="Homepage sections"
-          items={sections}
-          getKey={(s) => s.id}
-          onChange={(next) => {
-            setSections(next);
-            setDirty(true);
-          }}
-          render={(s) => (
-            <div>
-              <div className="flex items-center gap-3">
-                <button type="button" className="flex flex-1 items-center gap-2 text-left font-medium" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
-                  <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", open === s.id && "rotate-180")} aria-hidden />
-                  <SectionSketch type={s.type} className={cn("w-16 shrink-0 rounded-sm border border-admin-border", !s.is_enabled && "opacity-40")} />
-                  <span className="min-w-0">
-                    <span className="block">{HOMEPAGE_SECTION_LABELS[s.type]}</span>
-                    <span className="block text-xs font-normal text-admin-muted">{SECTION_DESCRIPTIONS[s.type]}</span>
-                  </span>
-                </button>
-                {!s.is_enabled && <Badge>hidden</Badge>}
-                <label className="flex items-center gap-1.5 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={s.is_enabled}
-                    onChange={(e) => {
-                      setSections((list) => list.map((x) => (x.id === s.id ? { ...x, is_enabled: e.target.checked } : x)));
-                      setDirty(true);
-                    }}
-                  />
-                  Show
-                </label>
-              </div>
-              {open === s.id && <div className="mt-4 border-t border-admin-border pt-4">{renderForm(s)}</div>}
-            </div>
-          )}
-        />
-      </fieldset>
-
-      <Card>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1">
-            <label htmlFor="hp-note" className="admin-label">
-              Note for this version (optional)
-            </label>
-            <input id="hp-note" className="admin-input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="e.g. New winter hero image" disabled={!canWrite} />
-          </div>
-          {canWrite && (
-            <>
-              <button type="button" className="admin-btn-secondary" disabled={pending} onClick={() => run(false)}>
-                Save draft
-              </button>
-              <button type="button" className="admin-btn-primary" disabled={pending} onClick={() => run(true)}>
-                {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Publish homepage
-              </button>
-            </>
-          )}
-          <button type="button" className="admin-btn-ghost" onClick={() => setPreview("desktop")}>
-            <Eye className="h-4 w-4" aria-hidden /> Preview draft
-          </button>
+      {tab === "history" && (
+        <div role="tabpanel" aria-label="Version history">
+          {history}
         </div>
-        {dirty && <p className="mt-2 text-xs text-amber-600">Unsaved changes. Save the draft to include them in the preview.</p>}
-      </Card>
+      )}
 
       {preview && (
         <Card
           title="Draft preview"
+          description={dirty ? "Showing the last saved draft. Save the draft to include your latest changes." : "Showing your saved draft, as visitors would see it after publishing."}
           actions={
             <div className="flex gap-1">
               <button type="button" className={cn("admin-btn-ghost h-8 px-2", preview === "desktop" && "bg-admin-hover")} onClick={() => setPreview("desktop")} aria-label="Desktop width" aria-pressed={preview === "desktop"}>
@@ -484,5 +583,24 @@ function ItemPicker({ label, options, value, onChange, ordered }: { label: strin
         </button>
       </div>
     </div>
+  );
+}
+
+function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-admin-accent disabled:opacity-50",
+        checked ? "bg-emerald-600" : "bg-admin-border",
+      )}
+    >
+      <span className={cn("inline-block h-4 w-4 rounded-full bg-white shadow transition-transform", checked ? "translate-x-[1.125rem]" : "translate-x-0.5")} />
+    </button>
   );
 }

@@ -171,6 +171,8 @@ export interface PreferenceSettings {
   announcement_text?: string;
   announcement_link_label?: string;
   announcement_link_href?: string;
+  /** Homepage section designs chosen in Admin → Layout (missing = the original look). */
+  homepage_designs?: Partial<Record<string, string>>;
 }
 
 export interface SeoSettings {

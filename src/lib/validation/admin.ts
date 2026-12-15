@@ -3,6 +3,7 @@ import { isSafeLink, RESERVED_SLUGS } from "@/lib/urls";
 import { SLUG_PATTERN } from "@/lib/utils";
 import { parseVideo, VIDEO_URL_MAX, videoUrlProblem } from "@/lib/video";
 import { HIGHLIGHT_ICONS } from "@/lib/types";
+import { cleanDesigns } from "@/lib/homepage-designs";
 
 /** Optional YouTube or Cloudinary video link; empty means none. */
 const videoUrl = z
@@ -268,6 +269,8 @@ export const preferenceSettingsSchema = z.object({
   announcement_text: z.string().trim().max(160).default(""),
   announcement_link_label: z.string().trim().max(40).default(""),
   announcement_link_href: z.union([safeLink, z.literal("")]).default(""),
+  // Kept as saved from Admin → Layout; unknown values are dropped.
+  homepage_designs: z.unknown().transform(cleanDesigns).optional(),
 });
 export const seoSettingsSchema = z.object({
   title_template: z.string().trim().max(80).refine((v) => v.includes("%s"), "Template must contain %s"),

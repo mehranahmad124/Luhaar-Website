@@ -16,6 +16,8 @@ import {
   Images,
   Inbox,
   LayoutDashboard,
+  LayoutTemplate,
+  Palette,
   LogOut,
   Menu,
   Moon,
@@ -32,7 +34,7 @@ import { signOut } from "@/lib/admin/actions/auth";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, LucideIcon> = {
-  LayoutDashboard, Package, FolderTree, Images, Inbox, Home, FileText, Menu, Search, BarChart3, Users, Settings, History, DatabaseBackup,
+  LayoutDashboard, LayoutTemplate, Palette, Package, FolderTree, Images, Inbox, Home, FileText, Menu, Search, BarChart3, Users, Settings, History, DatabaseBackup,
 };
 
 export interface ShellNavItem {

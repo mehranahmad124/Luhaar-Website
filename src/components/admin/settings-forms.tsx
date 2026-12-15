@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { saveSettings } from "@/lib/admin/actions/settings";
 import type { AnalyticsSettings, BrandColors, BrandingSettings, BusinessSettings, InquirySettings, PreferenceSettings } from "@/lib/types";
 import { PRODUCT_SORTS } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { matchingPreset, THEME_PRESETS } from "@/lib/theme";
 import { Card, Field, Notice } from "@/components/admin/ui";
 import { ImageField } from "@/components/admin/media";
 import { toast } from "@/components/admin/toast";
@@ -99,35 +99,13 @@ function BrandingForm({ initial, media }: { initial: BrandingSettings; media: Re
   });
   return (
     <Card title="Branding" description="Colour changes are checked for readable contrast before saving.">
-      <div className="mb-6">
-        <p className="admin-label">Colour theme</p>
-        <p className="mb-3 text-xs text-admin-muted">Pick a ready-made theme, then adjust any colour below. Shades for text, borders and buttons are worked out automatically so the site stays readable. Save branding to apply it.</p>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {THEME_PRESETS.map((t) => {
-            const active = matchingPreset(v.colors)?.id === t.id && v.heading_font === t.heading_font;
-            return (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setV({ ...v, colors: { ...t.colors }, heading_font: t.heading_font })}
-                  className={cn("flex w-full items-center gap-3 rounded-md border p-3 text-left transition-colors hover:border-admin-accent", active ? "border-admin-accent bg-admin-hover" : "border-admin-border")}
-                >
-                  <span className="flex shrink-0 overflow-hidden rounded border border-admin-border" aria-hidden>
-                    {(["parchment", "sandstone", "bronze", "iron", "charcoal"] as const).map((k) => (
-                      <span key={k} className="h-9 w-5" style={{ background: t.colors[k] }} />
-                    ))}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium">{t.name}</span>
-                    <span className="block text-xs text-admin-muted">{t.description}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      <p className="mb-5 rounded-lg border border-admin-border bg-admin-hover/50 px-4 py-3 text-sm">
+        Want a ready-made look? Browse 16 colour themes in{" "}
+        <Link href="/admin/theme" className="font-medium underline underline-offset-2">
+          Color Theme
+        </Link>
+        . Use the colours below to fine-tune.
+      </p>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           <ImageField label="Logo (optional — the text wordmark is used when empty)" aspect="aspect-[3/1]" {...img("logo_media_id")} />

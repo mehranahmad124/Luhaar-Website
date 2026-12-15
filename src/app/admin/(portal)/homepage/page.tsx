@@ -35,7 +35,7 @@ export default async function HomepageAdmin() {
     <>
       <PageHeader
         title="Homepage"
-        description="Edit, reorder and enable sections. Changes are saved as a draft until you publish them; every published version is kept so you can restore it."
+        description="Design your homepage: choose a layout, arrange and edit sections, preview, then publish."
         crumbs={[{ label: "Homepage" }]}
       />
       <HomepageEditor
@@ -44,31 +44,32 @@ export default async function HomepageAdmin() {
         categories={categories}
         products={(products ?? []).map((p) => ({ id: p.id as string, label: `${p.name} (${p.sku})` }))}
         canWrite={canWrite}
+        history={
+            <Card title="Published versions" description="Every time you publish, a version is kept here. The newest is live on the website; restore an earlier one at any time.">
+              {(revisions ?? []).length === 0 ? (
+                <p className="text-sm text-admin-muted">Nothing published yet.</p>
+              ) : (
+                <ul className="divide-y divide-admin-border text-sm">
+                  {(revisions ?? []).map((r, i) => (
+                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <span>
+                        {formatDateTime(r.created_at)} · {(r.author as unknown as { full_name: string; email: string } | null)?.full_name || "System"}
+                        {r.note && <span className="text-admin-muted"> — {r.note}</span>}
+                        {i === 0 && <span className="ml-2 text-xs font-medium text-emerald-600">Live</span>}
+                      </span>
+                      {canWrite && i > 0 && (
+                        <ActionButton className="admin-btn-ghost h-8" action={restoreHomepageRevision.bind(null, r.id as string)}>
+                          Restore
+                        </ActionButton>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+        }
       />
-      <div className="mt-6">
-        <Card title="Published versions" description="The newest version is live on the website.">
-          {(revisions ?? []).length === 0 ? (
-            <p className="text-sm text-admin-muted">Nothing published yet.</p>
-          ) : (
-            <ul className="divide-y divide-admin-border text-sm">
-              {(revisions ?? []).map((r, i) => (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span>
-                    {formatDateTime(r.created_at)} · {(r.author as unknown as { full_name: string; email: string } | null)?.full_name || "System"}
-                    {r.note && <span className="text-admin-muted"> — {r.note}</span>}
-                    {i === 0 && <span className="ml-2 text-xs font-medium text-emerald-600">Live</span>}
-                  </span>
-                  {canWrite && i > 0 && (
-                    <ActionButton className="admin-btn-ghost h-8" action={restoreHomepageRevision.bind(null, r.id as string)}>
-                      Restore
-                    </ActionButton>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+
     </>
   );
 }

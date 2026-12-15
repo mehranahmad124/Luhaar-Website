@@ -1,4 +1,5 @@
-import { getCategories, getFeaturedProducts, getMedia, getProductCards, searchProducts } from "@/lib/data/public";
+import { getCategories, getFeaturedProducts, getMedia, getProductCards, getSettings, searchProducts } from "@/lib/data/public";
+import { designFor, type HomepageDesigns } from "@/lib/homepage-designs";
 import type { HomepageSection } from "@/lib/types";
 import {
   CollectionsSection,
@@ -24,10 +25,10 @@ function mediaIds(sections: HomepageSection[]): string[] {
 }
 
 /** Renders homepage sections (published revision on the site, draft sections in staff preview). */
-export async function HomepageView({ sections }: { sections: HomepageSection[] }) {
+export async function HomepageView({ sections, designs: designsOverride }: { sections: HomepageSection[]; designs?: HomepageDesigns }) {
   const featuredSection = sections.find((s) => s.type === "featured_products");
   const newArrivalsSection = sections.find((s) => s.type === "new_arrivals");
-  const [media, categories, featured, newArrivals] = await Promise.all([
+  const [media, categories, featured, newArrivals, settings] = await Promise.all([
     getMedia(mediaIds(sections)),
     getCategories(),
     featuredSection
@@ -38,7 +39,10 @@ export async function HomepageView({ sections }: { sections: HomepageSection[] }
     newArrivalsSection
       ? searchProducts({ sort: "newest", page: 1, perPage: newArrivalsSection.content.limit }).then((r) => r.items)
       : Promise.resolve([]),
+    getSettings(),
   ]);
+  const designs = designsOverride ?? settings.preferences.homepage_designs;
+  const d = (key: Parameters<typeof designFor>[1]) => designFor(designs, key);
   const hasHero = sections.some((s) => s.type === "hero");
 
   return (
@@ -47,25 +51,25 @@ export async function HomepageView({ sections }: { sections: HomepageSection[] }
       {sections.map((section) => {
         switch (section.type) {
           case "hero":
-            return <HeroSection key={section.id} content={section.content} media={media} />;
+            return <HeroSection key={section.id} content={section.content} media={media} design={d("hero")} />;
           case "collections":
-            return <CollectionsSection key={section.id} content={section.content} categories={categories} />;
+            return <CollectionsSection key={section.id} content={section.content} categories={categories} design={d("collections")} />;
           case "introduction":
-            return <IntroductionSection key={section.id} content={section.content} media={media} />;
+            return <IntroductionSection key={section.id} content={section.content} media={media} design={d("introduction")} />;
           case "featured_products":
-            return <FeaturedProductsSection key={section.id} content={section.content} products={featured} />;
+            return <FeaturedProductsSection key={section.id} content={section.content} products={featured} design={d("products")} />;
           case "craftsmanship":
-            return <CraftsmanshipSection key={section.id} content={section.content} media={media} />;
+            return <CraftsmanshipSection key={section.id} content={section.content} media={media} design={d("craftsmanship")} />;
           case "custom_forging":
-            return <CustomForgingSection key={section.id} content={section.content} media={media} />;
+            return <CustomForgingSection key={section.id} content={section.content} media={media} design={d("custom_forging")} />;
           case "highlights":
-            return <HighlightsSection key={section.id} content={section.content} />;
+            return <HighlightsSection key={section.id} content={section.content} design={d("highlights")} />;
           case "new_arrivals":
-            return <NewArrivalsSection key={section.id} content={section.content} products={newArrivals} />;
+            return <NewArrivalsSection key={section.id} content={section.content} products={newArrivals} design={d("products")} />;
           case "testimonials":
-            return <TestimonialsSection key={section.id} content={section.content} />;
+            return <TestimonialsSection key={section.id} content={section.content} design={d("testimonials")} />;
           case "cta_banner":
-            return <CtaBannerSection key={section.id} content={section.content} media={media} />;
+            return <CtaBannerSection key={section.id} content={section.content} media={media} design={d("cta_banner")} />;
           default:
             return null;
         }
