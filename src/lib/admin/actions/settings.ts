@@ -5,6 +5,7 @@ import { audit, dbError, refreshPublic, runAction, UserError, type ActionResult 
 import { TAGS } from "@/lib/cache-tags";
 import { absoluteUrl } from "@/lib/env";
 import { createServiceClient } from "@/lib/supabase/server";
+import { contrast } from "@/lib/theme";
 import {
   analyticsSettingsSchema,
   brandingSettingsSchema,
@@ -29,18 +30,6 @@ const SETTINGS = {
 } as const;
 export type SettingKey = keyof typeof SETTINGS;
 
-/* WCAG relative-luminance contrast, used to stop unreadable brand colour choices. */
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-function contrast(a: string, b: string): number {
-  const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (l1! + 0.05) / (l2! + 0.05);
-}
 
 export async function saveSettings(key: string, input: unknown): Promise<ActionResult> {
   const def = SETTINGS[key as SettingKey];

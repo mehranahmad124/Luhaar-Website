@@ -5,6 +5,7 @@ import { audit, changedFields, dbError, refreshPublic, runAction, UserError, typ
 import { createSlugRedirect } from "@/lib/admin/redirects";
 import { TAGS } from "@/lib/cache-tags";
 import type { HomepageSectionType } from "@/lib/types";
+import { HOMEPAGE_SECTION_TYPES } from "@/lib/homepage-layouts";
 import { pagePath } from "@/lib/urls";
 import { homepageContentSchemas, isReservedPageSlug, navItemSchema, pageSchema, socialLinkSchema } from "@/lib/validation/admin";
 
@@ -13,7 +14,7 @@ const id = z.string().uuid();
 /* ─── Homepage ──────────────────────────────────────────────────────── */
 const sectionInput = z.object({
   id: id,
-  type: z.enum(["hero", "collections", "introduction", "featured_products", "craftsmanship", "custom_forging"]),
+  type: z.enum(HOMEPAGE_SECTION_TYPES),
   is_enabled: z.boolean(),
   content: z.unknown(),
 });

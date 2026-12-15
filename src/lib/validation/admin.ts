@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isSafeLink, RESERVED_SLUGS } from "@/lib/urls";
 import { SLUG_PATTERN } from "@/lib/utils";
 import { parseVideo, VIDEO_URL_MAX, videoUrlProblem } from "@/lib/video";
+import { HIGHLIGHT_ICONS } from "@/lib/types";
 
 /** Optional YouTube or Cloudinary video link; empty means none. */
 const videoUrl = z
@@ -195,6 +196,16 @@ export const homepageContentSchemas = {
     link_href: z.union([safeLink, z.literal("")]),
   }),
   custom_forging: z.object({ heading: z.string().trim().min(1).max(120), body: z.string().trim().max(800), cta, media_id: optionalUuid }),
+  highlights: z.object({
+    items: z.array(z.object({ icon: z.enum(HIGHLIGHT_ICONS), title: z.string().trim().min(1).max(50), body: z.string().trim().max(120) })).min(1).max(4),
+  }),
+  new_arrivals: z.object({ heading: z.string().trim().min(1).max(90), intro: z.string().trim().max(300), limit: z.coerce.number().int().min(2).max(12) }),
+  testimonials: z.object({
+    heading: z.string().trim().min(1).max(90),
+    intro: z.string().trim().max(300),
+    items: z.array(z.object({ quote: z.string().trim().min(1).max(400), name: z.string().trim().min(1).max(60), detail: z.string().trim().max(60) })).min(1).max(6),
+  }),
+  cta_banner: z.object({ eyebrow: z.string().trim().max(40), heading: z.string().trim().min(1).max(120), body: z.string().trim().max(400), cta, media_id: optionalUuid }),
 } as const;
 
 /* ─── Navigation ────────────────────────────────────────────────────── */

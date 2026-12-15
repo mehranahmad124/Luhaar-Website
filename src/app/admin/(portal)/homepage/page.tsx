@@ -12,7 +12,7 @@ export const metadata = { title: "Homepage" };
 function collectMediaIds(sections: HomepageSection[]): (string | null)[] {
   return sections.flatMap((s) => {
     if (s.type === "hero") return [s.content.desktop_media_id, s.content.mobile_media_id];
-    if (s.type === "introduction" || s.type === "custom_forging") return [s.content.media_id];
+    if (s.type === "introduction" || s.type === "custom_forging" || s.type === "cta_banner") return [s.content.media_id];
     if (s.type === "craftsmanship") return s.content.steps.map((st) => st.media_id);
     return [];
   });

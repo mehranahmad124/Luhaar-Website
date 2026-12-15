@@ -2,12 +2,13 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Eye, Loader2, Monitor, Plus, Smartphone, X } from "lucide-react";
+import { Check, ChevronDown, Eye, LayoutTemplate, Loader2, Monitor, Plus, Smartphone, X } from "lucide-react";
 import { publishHomepage, saveHomepageDraft } from "@/lib/admin/actions/content";
 import type { CategoryOption } from "@/lib/admin/queries";
-import { HOMEPAGE_SECTION_LABELS, type CtaLink, type HomepageSection } from "@/lib/types";
+import { HIGHLIGHT_ICONS, HOMEPAGE_SECTION_LABELS, type CtaLink, type HighlightIcon, type HomepageSection } from "@/lib/types";
+import { applyLayoutTemplate, LAYOUT_TEMPLATES, matchingLayoutTemplate, missingSectionTypes } from "@/lib/homepage-layouts";
 import { cn } from "@/lib/utils";
-import { Badge, Card, Field } from "@/components/admin/ui";
+import { Badge, Card, Field, Notice } from "@/components/admin/ui";
 import { SortableList, useUnsavedChanges } from "@/components/admin/client-ui";
 import { ImageField, VideoField } from "@/components/admin/media";
 import { toast } from "@/components/admin/toast";
@@ -55,8 +56,59 @@ export function HomepageEditor({
       }
     });
 
+  const currentLayout = matchingLayoutTemplate(sections);
+  const missing = missingSectionTypes(sections);
+
   return (
     <div className="space-y-6">
+      <Card title="Layout template" description="Pick a starting layout: it sets which sections show and their order. Your text and images are kept, so you can switch back at any time. Fine-tune below, then save or publish.">
+        {missing.length > 0 && (
+          <Notice tone="warning">
+            {missing.map((t) => HOMEPAGE_SECTION_LABELS[t]).join(", ")} {missing.length === 1 ? "is" : "are"} not set up in your database yet. Run the migration
+            <code className="mx-1 font-mono text-xs">20261216000100_more_homepage_sections.sql</code>
+            in the Supabase SQL Editor to use {missing.length === 1 ? "it" : "them"}; templates skip missing sections until then.
+          </Notice>
+        )}
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {LAYOUT_TEMPLATES.map((t) => {
+            const active = currentLayout?.id === t.id;
+            return (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  disabled={!canWrite}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setSections((list) => applyLayoutTemplate(list, t));
+                    setDirty(true);
+                    toast.success(`"${t.name}" layout applied — save or publish to keep it`);
+                  }}
+                  className={cn(
+                    "flex h-full w-full flex-col gap-2 rounded-md border p-3 text-left transition-colors hover:border-admin-accent disabled:cursor-not-allowed",
+                    active ? "border-admin-accent bg-admin-hover" : "border-admin-border",
+                  )}
+                >
+                  <span className="flex items-center gap-2 font-medium">
+                    <LayoutTemplate className="h-4 w-4 text-admin-muted" aria-hidden />
+                    {t.name}
+                    {active && <Check className="ml-auto h-4 w-4 text-emerald-600" aria-label="Current layout" />}
+                  </span>
+                  <span className="text-xs text-admin-muted">{t.description}</span>
+                  <span className="mt-auto flex flex-wrap gap-1 pt-1" aria-label="Sections, top to bottom">
+                    {t.sections.map((type) => (
+                      <span key={type} className={cn("rounded bg-admin-hover px-1.5 py-0.5 text-[0.68rem]", missing.includes(type) && "line-through opacity-60")}>
+                        {HOMEPAGE_SECTION_LABELS[type]}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {!currentLayout && <p className="mt-3 text-xs text-admin-muted">Current layout: custom (your own order and sections).</p>}
+      </Card>
+
       <fieldset disabled={!canWrite}>
         <SortableList
           label="Homepage sections"
@@ -264,6 +316,92 @@ export function HomepageEditor({
               <Cta label="Button" value={s.content.cta} onChange={(v) => update(s.id, { cta: v })} />
             </div>
             <ImageField label="Background image (optional)" {...imageProps(s.id, "media_id", s.content.media_id)} />
+          </div>
+        );
+      case "highlights":
+        return (
+          <div className="space-y-3">
+            <p className="text-xs text-admin-muted">A row of short selling points, shown as a strip (up to 4).</p>
+            {s.content.items.map((item, i) => {
+              const set = (patch: Partial<typeof item>) => update(s.id, { items: s.content.items.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+              return (
+                <div key={i} className="grid gap-3 rounded-md border border-admin-border p-3 sm:grid-cols-[9rem_1fr_1.5fr_auto] sm:items-end">
+                  <Field label="Icon" htmlFor={`hl-icon-${s.id}-${i}`}>
+                    <select id={`hl-icon-${s.id}-${i}`} className="admin-input" value={item.icon} onChange={(e) => set({ icon: e.target.value as HighlightIcon })}>
+                      {HIGHLIGHT_ICONS.map((ic) => (
+                        <option key={ic} value={ic}>
+                          {ic.charAt(0).toUpperCase() + ic.slice(1)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Text label="Title" max={50} value={item.title} onChange={(v) => set({ title: v })} />
+                  <Text label="Short text" max={120} value={item.body} onChange={(v) => set({ body: v })} />
+                  {s.content.items.length > 1 && (
+                    <button type="button" className="admin-btn-ghost h-9 text-red-600" onClick={() => update(s.id, { items: s.content.items.filter((_, j) => j !== i) })}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {s.content.items.length < 4 && (
+              <button type="button" className="admin-btn-secondary" onClick={() => update(s.id, { items: [...s.content.items, { icon: "star", title: "", body: "" }] })}>
+                <Plus className="h-4 w-4" aria-hidden /> Add highlight
+              </button>
+            )}
+          </div>
+        );
+      case "new_arrivals":
+        return (
+          <div className="space-y-4">
+            <Text label="Heading" max={90} value={s.content.heading} onChange={(v) => update(s.id, { heading: v })} />
+            <Text label="Introduction" max={300} rows={2} value={s.content.intro} onChange={(v) => update(s.id, { intro: v })} />
+            <Field label="Number of products" htmlFor={`hp-na-${s.id}`} help="The most recently added published products are shown automatically.">
+              <input id={`hp-na-${s.id}`} type="number" min={2} max={12} className="admin-input w-28" value={s.content.limit} onChange={(e) => update(s.id, { limit: Number(e.target.value) })} />
+            </Field>
+          </div>
+        );
+      case "testimonials":
+        return (
+          <div className="space-y-4">
+            <Text label="Heading" max={90} value={s.content.heading} onChange={(v) => update(s.id, { heading: v })} />
+            <Text label="Introduction" max={300} rows={2} value={s.content.intro} onChange={(v) => update(s.id, { intro: v })} />
+            <p className="text-xs text-admin-muted">Use only genuine reviews you have permission to share (up to 6).</p>
+            {s.content.items.map((item, i) => {
+              const set = (patch: Partial<typeof item>) => update(s.id, { items: s.content.items.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+              return (
+                <div key={i} className="space-y-3 rounded-md border border-admin-border p-3">
+                  <Text label={`Review ${i + 1}`} max={400} rows={3} value={item.quote} onChange={(v) => set({ quote: v })} />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Text label="Name" max={60} value={item.name} onChange={(v) => set({ name: v })} />
+                    <Text label="Company or location (optional)" max={60} value={item.detail} onChange={(v) => set({ detail: v })} />
+                  </div>
+                  {s.content.items.length > 1 && (
+                    <button type="button" className="admin-btn-ghost h-8 text-red-600" onClick={() => update(s.id, { items: s.content.items.filter((_, j) => j !== i) })}>
+                      Remove review
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {s.content.items.length < 6 && (
+              <button type="button" className="admin-btn-secondary" onClick={() => update(s.id, { items: [...s.content.items, { quote: "", name: "", detail: "" }] })}>
+                <Plus className="h-4 w-4" aria-hidden /> Add review
+              </button>
+            )}
+          </div>
+        );
+      case "cta_banner":
+        return (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-4">
+              <Text label="Small heading" max={40} value={s.content.eyebrow} onChange={(v) => update(s.id, { eyebrow: v })} />
+              <Text label="Heading" max={120} value={s.content.heading} onChange={(v) => update(s.id, { heading: v })} />
+              <Text label="Text" max={400} rows={3} value={s.content.body} onChange={(v) => update(s.id, { body: v })} />
+              <Cta label="Button" value={s.content.cta} onChange={(v) => update(s.id, { cta: v })} />
+            </div>
+            <ImageField label="Background image (optional, darkened behind the text)" aspect="aspect-[21/9]" {...imageProps(s.id, "media_id", s.content.media_id)} />
           </div>
         );
     }

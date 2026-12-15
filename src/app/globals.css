@@ -121,7 +121,7 @@
     @apply btn bg-iron text-soft-white hover:bg-charcoal;
   }
   .btn-bronze {
-    @apply btn bg-bronze-strong text-soft-white hover:bg-[#654b30];
+    @apply btn bg-bronze-strong text-soft-white hover:bg-[color-mix(in_srgb,var(--color-bronze-strong)_82%,black)];
   }
   .btn-outline {
     @apply btn border border-iron/70 text-charcoal hover:bg-iron hover:text-soft-white;

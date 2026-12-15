@@ -1,16 +1,21 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Globe, Hammer, Handshake, Package, Quote, Ruler, ShieldCheck, Star, Truck, type LucideIcon } from "lucide-react";
 import type {
   CategorySummary,
   CollectionsContent,
   CraftsmanshipContent,
+  CtaBannerContent,
   CustomForgingContent,
   FeaturedProductsContent,
   HeroContent,
+  HighlightIcon,
+  HighlightsContent,
   IntroductionContent,
   MediaImage,
+  NewArrivalsContent,
   ProductCard,
+  TestimonialsContent,
 } from "@/lib/types";
 import { mediaUrl, objectPosition, posterUrl } from "@/lib/media";
 import { backgroundVideoSrc, parseVideo, videoFrameClass } from "@/lib/video";
@@ -276,6 +281,104 @@ export function CustomForgingSection({ content, media }: { content: CustomForgin
           </div>
         </div>
         {image && <ForgedImage image={image} ratio="4/3" sizes="(min-width: 1024px) 40vw, 100vw" />}
+      </div>
+    </section>
+  );
+}
+
+/* 7 ─ Highlights strip ───────────────────────────────────────────────── */
+const HIGHLIGHT_ICON: Record<HighlightIcon, LucideIcon> = {
+  hammer: Hammer,
+  globe: Globe,
+  truck: Truck,
+  package: Package,
+  shield: ShieldCheck,
+  ruler: Ruler,
+  handshake: Handshake,
+  star: Star,
+};
+
+export function HighlightsSection({ content }: { content: HighlightsContent }) {
+  if (content.items.length === 0) return null;
+  return (
+    <section aria-label="Why buy from us" className="border-y border-line bg-soft-white">
+      <ul className={`site-container grid grid-cols-1 gap-x-8 gap-y-6 py-8 sm:grid-cols-2 md:py-10 ${content.items.length >= 4 ? "lg:grid-cols-4" : content.items.length === 3 ? "lg:grid-cols-3" : ""}`}>
+        {content.items.map((item, i) => {
+          const Icon = HIGHLIGHT_ICON[item.icon] ?? Star;
+          return (
+            <li key={i} className="flex items-start gap-4">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-parchment text-bronze-strong">
+                <Icon className="h-5 w-5" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="font-serif text-lg leading-snug text-charcoal">{item.title}</p>
+                {item.body && <p className="mt-1 text-sm leading-relaxed text-stone">{item.body}</p>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/* 8 ─ New arrivals ───────────────────────────────────────────────────── */
+export function NewArrivalsSection({ content, products }: { content: NewArrivalsContent; products: ProductCard[] }) {
+  if (products.length === 0) return null;
+  return (
+    <section className="site-container py-[var(--spacing-section)]">
+      <SectionHeader eyebrow="Just forged" title={content.heading} intro={content.intro} action={{ label: "See everything new", href: "/collections?sort=newest" }} />
+      <ProductGrid products={products} />
+    </section>
+  );
+}
+
+/* 9 ─ Customer testimonials ──────────────────────────────────────────── */
+export function TestimonialsSection({ content }: { content: TestimonialsContent }) {
+  if (content.items.length === 0) return null;
+  return (
+    <section className="border-y border-line bg-soft-white">
+      <div className="site-container py-[var(--spacing-section)]">
+        <SectionHeader eyebrow="Reviews" title={content.heading} intro={content.intro} />
+        <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {content.items.map((t, i) => (
+            <li key={i}>
+              <figure className="flex h-full flex-col border border-line bg-parchment p-6 sm:p-8">
+                <Quote className="h-6 w-6 text-bronze" aria-hidden />
+                <blockquote className="mt-4 flex-1 font-serif text-lg leading-relaxed text-charcoal">{t.quote}</blockquote>
+                <figcaption className="mt-6 border-t border-line pt-4 text-sm">
+                  <span className="font-medium text-charcoal">{t.name}</span>
+                  {t.detail && <span className="block text-stone">{t.detail}</span>}
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* 10 ─ Promo banner ──────────────────────────────────────────────────── */
+export function CtaBannerSection({ content, media }: { content: CtaBannerContent; media: Media }) {
+  const image = content.media_id ? media[content.media_id] : undefined;
+  return (
+    <section className="relative isolate overflow-hidden bg-charcoal text-soft-white">
+      {image && (
+        <>
+          <Image src={mediaUrl(image.path)} alt="" fill sizes="100vw" unoptimized={image.path.endsWith(".svg")} className="-z-10 object-cover" style={{ objectPosition: objectPosition(image) }} />
+          <div className="absolute inset-0 -z-10 bg-charcoal/75" aria-hidden />
+        </>
+      )}
+      <div className="site-container py-[var(--spacing-section)] text-center">
+        <div className="mx-auto max-w-2xl">
+          {content.eyebrow && <p className="mb-4 text-[0.72rem] font-semibold tracking-[0.22em] text-sandstone uppercase">{content.eyebrow}</p>}
+          <h2 className="font-serif text-title font-medium text-soft-white">{content.heading}</h2>
+          {content.body && <p className="mt-4 text-[1.05rem] leading-relaxed text-soft-white/85">{content.body}</p>}
+          <Link href={content.cta.href} className="btn mt-8 bg-parchment text-charcoal hover:bg-soft-white">
+            {content.cta.label}
+          </Link>
+        </div>
       </div>
     </section>
   );

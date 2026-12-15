@@ -1,5 +1,6 @@
 import "server-only";
 import type { CategorySummary, HomepageSection, MediaImage, ProductCard, ProductDetail, PublicPage } from "@/lib/types";
+import { NEW_SECTION_DEFAULTS } from "@/lib/homepage-layouts";
 import { DEFAULT_ANALYTICS, DEFAULT_BRANDING, DEFAULT_BUSINESS, DEFAULT_PREFERENCES, DEFAULT_SEO } from "@/lib/data/defaults";
 import type { PublicSource } from "@/lib/data/source";
 
@@ -195,6 +196,11 @@ const homepage: HomepageSection[] = [
     heading: "Custom forging & international inquiries",
     body: "Importers, wholesalers, retailers, distributors and individual customers are welcome to contact us. Tell us what you are looking for, from a single custom piece to a regular order, and we will reply with what is possible.",
     cta: { label: "Discuss Your Requirements", href: "/custom-forging" }, media_id: null } },
+  // Added hidden, as on a real database after the migration that adds them.
+  { id: "h7", type: "highlights", position: 70, is_enabled: false, content: NEW_SECTION_DEFAULTS.highlights },
+  { id: "h8", type: "new_arrivals", position: 80, is_enabled: false, content: NEW_SECTION_DEFAULTS.new_arrivals },
+  { id: "h9", type: "testimonials", position: 90, is_enabled: false, content: NEW_SECTION_DEFAULTS.testimonials },
+  { id: "h10", type: "cta_banner", position: 100, is_enabled: false, content: NEW_SECTION_DEFAULTS.cta_banner },
 ];
 
 const mediaIndex = new Map<string, MediaImage>([
@@ -281,7 +287,7 @@ export const previewSource: PublicSource = {
     return pages.find((p) => ("systemKey" in by ? p.systemKey === by.systemKey : p.slug === by.slug && !p.systemKey)) ?? null;
   },
   async getHomepage() {
-    return homepage;
+    return homepage.filter((s) => s.is_enabled);
   },
   async getMedia(ids) {
     const map = new Map<string, MediaImage>();

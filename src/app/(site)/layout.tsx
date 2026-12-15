@@ -15,6 +15,7 @@ import { AnnouncementBar } from "@/components/public/announcement-bar";
 import { WhatsAppFloat } from "@/components/public/whatsapp-float";
 import { normaliseWhatsApp } from "@/lib/utils";
 import { GoogleAnalyticsWithConsent, PageViewBeacon } from "@/components/public/analytics";
+import { derivedThemeVars } from "@/lib/theme";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
@@ -45,6 +46,8 @@ function brandStyle(colors: BrandColors, headingFont: string): string {
     ["white", "--color-soft-white"],
   ];
   const vars = map.filter(([k]) => HEX.test(colors[k])).map(([k, v]) => `${v}:${colors[k]};`);
+  // Shades the theme needs that settings do not hold (accent text, secondary text, borders).
+  for (const [name, value] of Object.entries(derivedThemeVars(colors))) if (HEX.test(value)) vars.push(`${name}:${value};`);
   vars.push(`--font-heading:var(${headingFont === "cinzel" ? "--font-cinzel" : "--font-cormorant"});`);
   return `:root{${vars.join("")}}`;
 }

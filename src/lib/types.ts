@@ -217,7 +217,17 @@ export const PRODUCT_SORTS: { value: ProductSort; label: string }[] = [
 ];
 
 /* ─── Homepage ─────────────────────────────────────────────────────────── */
-export type HomepageSectionType = "hero" | "collections" | "introduction" | "featured_products" | "craftsmanship" | "custom_forging";
+export type HomepageSectionType =
+  | "hero"
+  | "collections"
+  | "introduction"
+  | "featured_products"
+  | "craftsmanship"
+  | "custom_forging"
+  | "highlights"
+  | "new_arrivals"
+  | "testimonials"
+  | "cta_banner";
 
 export interface CtaLink {
   label: string;
@@ -271,13 +281,40 @@ export interface CustomForgingContent {
   media_id: string | null;
 }
 
+export const HIGHLIGHT_ICONS = ["hammer", "globe", "truck", "package", "shield", "ruler", "handshake", "star"] as const;
+export type HighlightIcon = (typeof HIGHLIGHT_ICONS)[number];
+export interface HighlightsContent {
+  items: { icon: HighlightIcon; title: string; body: string }[];
+}
+export interface NewArrivalsContent {
+  heading: string;
+  intro: string;
+  limit: number;
+}
+export interface TestimonialsContent {
+  heading: string;
+  intro: string;
+  items: { quote: string; name: string; detail: string }[];
+}
+export interface CtaBannerContent {
+  eyebrow: string;
+  heading: string;
+  body: string;
+  cta: CtaLink;
+  media_id: string | null;
+}
+
 export type HomepageSection =
   | { id: string; type: "hero"; position: number; is_enabled: boolean; content: HeroContent }
   | { id: string; type: "collections"; position: number; is_enabled: boolean; content: CollectionsContent }
   | { id: string; type: "introduction"; position: number; is_enabled: boolean; content: IntroductionContent }
   | { id: string; type: "featured_products"; position: number; is_enabled: boolean; content: FeaturedProductsContent }
   | { id: string; type: "craftsmanship"; position: number; is_enabled: boolean; content: CraftsmanshipContent }
-  | { id: string; type: "custom_forging"; position: number; is_enabled: boolean; content: CustomForgingContent };
+  | { id: string; type: "custom_forging"; position: number; is_enabled: boolean; content: CustomForgingContent }
+  | { id: string; type: "highlights"; position: number; is_enabled: boolean; content: HighlightsContent }
+  | { id: string; type: "new_arrivals"; position: number; is_enabled: boolean; content: NewArrivalsContent }
+  | { id: string; type: "testimonials"; position: number; is_enabled: boolean; content: TestimonialsContent }
+  | { id: string; type: "cta_banner"; position: number; is_enabled: boolean; content: CtaBannerContent };
 
 export const HOMEPAGE_SECTION_LABELS: Record<HomepageSectionType, string> = {
   hero: "Hero banner",
@@ -286,4 +323,8 @@ export const HOMEPAGE_SECTION_LABELS: Record<HomepageSectionType, string> = {
   featured_products: "Featured products",
   craftsmanship: "Our craftsmanship",
   custom_forging: "Custom forging & inquiries",
+  highlights: "Highlights strip",
+  new_arrivals: "New arrivals",
+  testimonials: "Customer testimonials",
+  cta_banner: "Promo banner",
 };
