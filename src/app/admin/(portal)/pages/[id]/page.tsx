@@ -23,7 +23,7 @@ export default async function PageEdit({ params }: { params: Promise<{ id: strin
       session.db.from("page_revisions").select("id, note, created_at, author:created_by(full_name)").eq("page_id", id).order("created_at", { ascending: false }).limit(15),
     ]);
     if (!data) notFound();
-    const sections = (data.sections ?? []) as { heading: string; body: string; media_id: string | null }[];
+    const sections = (data.sections ?? []) as { heading: string; body: string; media_id: string | null; video_url?: string }[];
     const media = await mediaByIds(session.db, [data.featured_media_id, data.seo_image_id, ...(data.gallery_media_ids ?? []), ...sections.map((s) => s.media_id)]);
     const img = (mid: string | null) => (mid ? (media.get(mid) ?? null) : null);
     page = {
@@ -33,7 +33,7 @@ export default async function PageEdit({ params }: { params: Promise<{ id: strin
       slug: data.slug,
       excerpt: data.excerpt ?? "",
       body: data.body ?? "",
-      sections: sections.map((s, i) => ({ key: `s${i}`, heading: s.heading ?? "", body: s.body ?? "", media: img(s.media_id) })),
+      sections: sections.map((s, i) => ({ key: `s${i}`, heading: s.heading ?? "", body: s.body ?? "", media: img(s.media_id), video_url: s.video_url ?? "" })),
       featured: img(data.featured_media_id),
       gallery: ((data.gallery_media_ids ?? []) as string[]).map(img).filter((m): m is NonNullable<typeof m> => Boolean(m)),
       status: data.status,

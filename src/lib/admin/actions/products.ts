@@ -58,6 +58,9 @@ function assertCanSetStatus(session: StaffSession, from: string | null, to: stri
   }
 }
 
+const VIDEO_MIGRATION_NEEDED =
+  "Product videos need a one-time database update. Run the file supabase/migrations/20261215000100_product_video.sql in the Supabase SQL editor, then save again.";
+
 export async function saveProduct(productId: string | null, input: unknown): Promise<ActionResult<{ id: string; slug: string; updated_at: string }>> {
   return runAction("products.write", async (session) => {
     const data = productSchema.parse(input);
@@ -79,7 +82,12 @@ export async function saveProduct(productId: string | null, input: unknown): Pro
       data.published_at ??
       (data.status === "published" ? ((existing?.published_at as string | null) ?? new Date().toISOString()) : ((existing?.published_at as string | null) ?? null));
 
+    // The video column arrives with migration 20261215000100; until it is applied, products save without it.
+    const hasVideoColumn = existing ? "video_url" in existing : Boolean(data.video_url);
+    if (existing && !hasVideoColumn && data.video_url) throw new UserError(VIDEO_MIGRATION_NEEDED);
+
     const row = {
+      ...(hasVideoColumn && { video_url: data.video_url || null }),
       name: data.name,
       sku: data.sku,
       slug: data.slug,
@@ -106,10 +114,12 @@ export async function saveProduct(productId: string | null, input: unknown): Pro
     let saved: { id: string; slug: string; updated_at: string };
     if (existing) {
       const { data: updated, error } = await db.from("products").update(row).eq("id", existing.id as string).select("id, slug, updated_at").single();
+      if (error?.message.includes("video_url")) throw new UserError(VIDEO_MIGRATION_NEEDED);
       if (error || !updated) dbError(error, "Saving product");
       saved = updated as typeof saved;
     } else {
       const { data: created, error } = await db.from("products").insert({ ...row, created_by: session.user.id }).select("id, slug, updated_at").single();
+      if (error?.message.includes("video_url")) throw new UserError(VIDEO_MIGRATION_NEEDED);
       if (error || !created) dbError(error, "Creating product");
       saved = created as typeof saved;
     }

@@ -9,7 +9,7 @@ import { HOMEPAGE_SECTION_LABELS, type CtaLink, type HomepageSection } from "@/l
 import { cn } from "@/lib/utils";
 import { Badge, Card, Field } from "@/components/admin/ui";
 import { SortableList, useUnsavedChanges } from "@/components/admin/client-ui";
-import { ImageField } from "@/components/admin/media";
+import { ImageField, VideoField } from "@/components/admin/media";
 import { toast } from "@/components/admin/toast";
 
 type Img = { id: string; path: string; alt_text: string };
@@ -163,6 +163,15 @@ export function HomepageEditor({
                   <span className="block text-xs text-admin-muted">For images that already contain a logo or text: shows the whole image, uncropped, with the heading and buttons underneath.</span>
                 </span>
               </label>
+              {!s.content.text_below_image && (
+                <VideoField
+                  label="Background video (optional)"
+                  backgroundOnly
+                  value={s.content.background_video_url ?? ""}
+                  onChange={(v) => update(s.id, { background_video_url: v })}
+                  help="A direct video file link (Cloudinary or .mp4). Plays silently on a loop behind the heading, with a pause button. The image above shows while it loads, and instead of it for visitors who prefer reduced motion or save data. 10–30 seconds works best."
+                />
+              )}
             </div>
           </div>
         );
@@ -191,7 +200,10 @@ export function HomepageEditor({
                 <Text label="Link address" max={200} value={s.content.link_href} onChange={(v) => update(s.id, { link_href: v })} />
               </div>
             </div>
-            <ImageField label="Image" {...imageProps(s.id, "media_id", s.content.media_id)} />
+            <div className="space-y-4">
+              <ImageField label="Image" {...imageProps(s.id, "media_id", s.content.media_id)} />
+              <VideoField label="Video (optional)" value={s.content.video_url ?? ""} onChange={(v) => update(s.id, { video_url: v })} help="Shown instead of the image, which becomes its cover picture." />
+            </div>
           </div>
         );
       case "featured_products":

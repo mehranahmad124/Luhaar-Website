@@ -13,7 +13,7 @@ import { slugify } from "@/lib/utils";
 import { Card, Field, Notice } from "@/components/admin/ui";
 import { ConfirmButton, SerpPreview, SortableList, useUnsavedChanges } from "@/components/admin/client-ui";
 import { MarkdownEditor } from "@/components/admin/markdown-editor";
-import { ImageField, MediaPicker, MediaUploader, thumbUrl } from "@/components/admin/media";
+import { ImageField, MediaPicker, MediaUploader, thumbUrl, VideoField } from "@/components/admin/media";
 import { toast } from "@/components/admin/toast";
 
 type Img = { id: string; path: string; alt_text: string };
@@ -39,6 +39,7 @@ export interface EditorProduct {
   status: "draft" | "published" | "archived";
   published_at: string | null;
   canonical_url: string;
+  video_url: string;
   seo_title: string;
   seo_description: string;
   seo_image: Img | null;
@@ -63,7 +64,7 @@ function toLocalInput(iso: string | null): string {
 const EMPTY: FormValues = {
   name: "", sku: "", slug: "", primary_category_id: "", extra_category_ids: [], short_description: "", description: "", craftsmanship_notes: "",
   care_instructions: "", customization_available: false, customization_notes: "", tags: [], is_featured: false, is_new_arrival: false,
-  display_order: 0, status: "draft", published_at: "", canonical_url: "", seo_title: "", seo_description: "", seo_image: null, noindex: false,
+  display_order: 0, status: "draft", published_at: "", canonical_url: "", video_url: "", seo_title: "", seo_description: "", seo_image: null, noindex: false,
   images: [], specs: {},
 };
 
@@ -273,6 +274,14 @@ export function ProductEditor({
             <MediaUploader compact folder="products" onUploaded={(a) => addImages([a])} />
           </div>
           <MediaPicker open={pickerOpen} multiple folder="products" onClose={() => setPickerOpen(false)} onSelect={addImages} />
+        </Card>
+
+        <Card title="Video" description="Optional. Shown as the last item in the product's photo gallery, and plays only when a visitor presses play.">
+          <Controller
+            control={control}
+            name="video_url"
+            render={({ field }) => <VideoField label="Product video" value={field.value ?? ""} onChange={(url) => field.onChange(url.trim() ? url : "")} error={errors.video_url?.message} />}
+          />
         </Card>
 
         <Card title="Description">

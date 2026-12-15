@@ -1,11 +1,12 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- admin thumbnails use plain <img> to avoid image-optimiser quota */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ImagePlus, Link2, Loader2, Search, UploadCloud, X } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Check, Film, ImagePlus, Link2, Loader2, Search, UploadCloud, X } from "lucide-react";
 import { createUploadTarget, finalizeCloudinaryUpload, finalizeUpload, importImageFromUrl, listMedia, type MediaAsset } from "@/lib/admin/actions/media";
 import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, mediaThumbUrl } from "@/lib/media";
 import { cn, formatBytes } from "@/lib/utils";
+import { parseVideo, VIDEO_PROVIDER_NAMES, videoUrlProblem } from "@/lib/video";
 import { toast } from "@/components/admin/toast";
 
 export function thumbUrl(asset: Pick<MediaAsset, "path">): string {
@@ -377,6 +378,72 @@ export function ImageField({
       </div>
       {help && <p className="admin-help">{help}</p>}
       <MediaPicker open={open} onClose={() => setOpen(false)} onSelect={(a) => onChange(a[0] ?? null)} folder={folder} />
+    </div>
+  );
+}
+
+/**
+ * A video link (videos are never uploaded to this site): YouTube, Vimeo, social media, Google
+ * Drive, Cloudinary or a direct video file link. `backgroundOnly`: needs a video file (homepage hero).
+ */
+export function VideoField({ label, value, onChange, help, error, backgroundOnly = false }: { label: string; value: string; onChange: (url: string) => void; help?: string; error?: string; backgroundOnly?: boolean }) {
+  const fieldId = useId();
+  const source = parseVideo(value);
+  const problem =
+    error ??
+    (backgroundOnly && source && source.kind !== "file"
+      ? `${VIDEO_PROVIDER_NAMES[source.provider]} videos cannot play silently in the background. Use a direct video file link (Cloudinary or .mp4).`
+      : videoUrlProblem(value));
+
+  return (
+    <div>
+      <label htmlFor={fieldId} className="admin-label">
+        {label}
+      </label>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="relative aspect-video w-40 shrink-0 overflow-hidden rounded-md border border-admin-border bg-admin-hover">
+          {source?.poster ? (
+            <img src={source.poster} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <div className="grid h-full place-items-center text-xs text-admin-muted">
+              <Film className="h-5 w-5" aria-hidden />
+            </div>
+          )}
+          {source && <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white">{VIDEO_PROVIDER_NAMES[source.provider]}</span>}
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          <input
+            id={fieldId}
+            type="url"
+            inputMode="url"
+            className="admin-input"
+            value={value}
+            onChange={(e) => onChange(e.target.value.trim())}
+            placeholder={backgroundOnly ? "https://res.cloudinary.com/…/video/upload/….mp4" : "https://www.youtube.com/watch?v=…"}
+            aria-invalid={problem ? true : undefined}
+            aria-describedby={`${fieldId}-help`}
+          />
+          {value && (
+            <div className="flex flex-wrap items-center gap-2">
+              {source && (
+                <a href={source.url} target="_blank" rel="noopener noreferrer" className="admin-btn-ghost h-8">
+                  Open link
+                </a>
+              )}
+              <button type="button" className="admin-btn-ghost h-8 text-red-600" onClick={() => onChange("")}>
+                Remove
+              </button>
+            </div>
+          )}
+          {problem && <p className="text-xs text-red-600">{problem}</p>}
+          <p id={`${fieldId}-help`} className="admin-help">
+            {help ??
+              (backgroundOnly
+                ? "A direct video file link (Cloudinary or .mp4/.webm). Keep it short (10–30 seconds) and small so it loads quickly."
+                : "YouTube (also Shorts), Vimeo, Facebook, Instagram, TikTok, Dailymotion or Google Drive (shared with “Anyone with the link”), a Cloudinary video or a direct .mp4 link.")}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

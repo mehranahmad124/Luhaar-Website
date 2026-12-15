@@ -19,6 +19,7 @@ import type { CollectionPager } from "@/lib/catalog";
 import { CopyReference } from "@/components/public/copy-reference";
 import { SizeGuide } from "@/components/public/size-guide";
 import { sizeGuideFor } from "@/lib/size-guide";
+import { parseVideo } from "@/lib/video";
 
 /** Product detail layout shared by the public page and the staff preview (`isPreview`: drafts are never recorded as viewed). */
 export function ProductDetailView({ product, settings, related, pager = null, isPreview = false }: { product: ProductDetail; settings: PublicSettings; related: ProductCard[]; pager?: CollectionPager<ProductCard> | null; isPreview?: boolean }) {
@@ -57,7 +58,7 @@ export function ProductDetailView({ product, settings, related, pager = null, is
         </div>
 
         <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 print:mt-0 print:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] print:gap-8 print:text-[0.92rem]">
-          <ProductGallery images={product.images} productName={product.name} />
+          <ProductGallery images={product.images} productName={product.name} video={parseVideo(product.videoUrl)} />
 
           <div>
             {product.category && (

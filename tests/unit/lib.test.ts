@@ -12,6 +12,7 @@ import { convertMeasurements, defaultUnits, hasMeasurement } from "@/lib/units";
 import { QUESTION_STARTERS, toggleQuestion } from "@/lib/inquiry-starters";
 import { collectionDescription, fillDescription, productDescription, systemPageTitle } from "@/lib/seo/descriptions";
 import { braceletSizeFor, nearestRingSize, RING_SIZES, sizeGuideFor, withSizeLine } from "@/lib/size-guide";
+import { backgroundVideoSrc, parseVideo, videoUrlProblem } from "@/lib/video";
 
 describe("slugify", () => {
   it("creates URL-safe slugs", () => {
@@ -391,5 +392,54 @@ describe("ring size chart order", () => {
     const d = RING_SIZES.map((s) => s.diameter);
     expect([...d].sort((a, b) => a - b)).toEqual(d);
     expect(RING_SIZES.map((s) => s.us).slice(0, 3)).toEqual(["4", "4.5", "5"]);
+  });
+});
+
+describe("video links", () => {
+  const kind = (url: string) => parseVideo(url)?.provider ?? null;
+  it("recognises YouTube links and Shorts", () => {
+    const v = parseVideo("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s");
+    expect(v).toMatchObject({ kind: "embed", provider: "youtube", poster: "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", vertical: false });
+    expect(v?.kind === "embed" && v.embedUrl).toContain("youtube-nocookie.com/embed/dQw4w9WgXcQ?");
+    expect(v?.kind === "embed" && v.embedUrl).toContain("start=90");
+    expect(kind("https://youtu.be/dQw4w9WgXcQ")).toBe("youtube");
+    expect(parseVideo("https://youtube.com/shorts/dQw4w9WgXcQ")?.vertical).toBe(true);
+    expect(kind("https://www.youtube.com/watch?v=short")).toBeNull();
+  });
+  it("recognises Vimeo, including unlisted links", () => {
+    const v = parseVideo("https://vimeo.com/123456789/abcdef1234");
+    expect(v?.kind === "embed" && v.embedUrl).toBe("https://player.vimeo.com/video/123456789?autoplay=1&dnt=1&h=abcdef1234");
+  });
+  it("recognises social media videos", () => {
+    expect(kind("https://www.facebook.com/craftvik/videos/1234567890/")).toBe("facebook");
+    expect(kind("https://fb.watch/abcDEF123/")).toBe("facebook");
+    expect(parseVideo("https://www.facebook.com/reel/1234567890")?.vertical).toBe(true);
+    expect(kind("https://www.facebook.com/craftvik")).toBeNull();
+    const ig = parseVideo("https://www.instagram.com/reel/C1a2b3c4d5/?igsh=xyz");
+    expect(ig?.kind === "embed" && ig.embedUrl).toBe("https://www.instagram.com/reel/C1a2b3c4d5/embed/");
+    const tt = parseVideo("https://www.tiktok.com/@craftvik/video/7301234567890123456?lang=en");
+    expect(tt?.kind === "embed" && tt.embedUrl).toBe("https://www.tiktok.com/embed/v2/7301234567890123456");
+  });
+  it("recognises Dailymotion and Google Drive", () => {
+    expect(kind("https://www.dailymotion.com/video/x8abc12")).toBe("dailymotion");
+    const d = parseVideo("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing");
+    expect(d?.kind === "embed" && d.embedUrl).toBe("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/preview");
+  });
+  it("plays Cloudinary videos and direct files in the browser", () => {
+    const c = parseVideo("https://res.cloudinary.com/demo/video/upload/v1/forge.mov");
+    expect(c).toMatchObject({ kind: "file", provider: "cloudinary", src: "https://res.cloudinary.com/demo/video/upload/f_auto,q_auto,c_limit,w_1920/v1/forge.mov", poster: "https://res.cloudinary.com/demo/video/upload/so_0,f_jpg,q_auto,c_limit,w_1600/v1/forge.jpg" });
+    expect(backgroundVideoSrc(c!)).toBe("https://res.cloudinary.com/demo/video/upload/f_auto,q_auto:low,ac_none,c_limit,w_1600/v1/forge.mov");
+    const f = parseVideo("https://cdn.example.com/films/forge.mp4");
+    expect(f).toMatchObject({ kind: "file", provider: "file", src: "https://cdn.example.com/films/forge.mp4" });
+    expect(backgroundVideoSrc(parseVideo("https://youtu.be/dQw4w9WgXcQ")!)).toBeNull();
+  });
+  it("explains links it cannot use", () => {
+    expect(videoUrlProblem("")).toBeNull();
+    expect(videoUrlProblem("https://youtu.be/dQw4w9WgXcQ")).toBeNull();
+    expect(videoUrlProblem("http://example.com/a.mp4")).toMatch(/https/);
+    expect(videoUrlProblem("https://vm.tiktok.com/ZMabc/")).toMatch(/full address/);
+    expect(videoUrlProblem("https://x.com/a/status/1")).toMatch(/cannot be embedded/);
+    expect(videoUrlProblem("https://example.com/page")).toMatch(/YouTube/);
+    expect(parseVideo("javascript:alert(1)")).toBeNull();
   });
 });

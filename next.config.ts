@@ -34,10 +34,14 @@ const cloudinaryCloud =
  */
 const csp = [
   "default-src 'self'",
-  `img-src 'self' data: blob: https://res.cloudinary.com https://*.google-analytics.com https://www.googletagmanager.com${supabaseHost ? ` https://${supabaseHost}` : ""}`,
+  `img-src 'self' data: blob: https://res.cloudinary.com https://i.ytimg.com https://www.dailymotion.com https://*.dmcdn.net https://*.google-analytics.com https://www.googletagmanager.com${supabaseHost ? ` https://${supabaseHost}` : ""}`,
   "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
+  // Product and page videos are links: video files from any https address, and the embedded
+  // players of the supported video and social sites (YouTube on its privacy-enhanced domain).
+  "media-src 'self' blob: https:",
+  "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://www.facebook.com https://www.instagram.com https://www.tiktok.com https://geo.dailymotion.com https://drive.google.com",
   `connect-src 'self' https://api.cloudinary.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${supabaseHost ? ` https://${supabaseHost} wss://${supabaseHost}` : ""}`,
   "frame-ancestors 'self'",
   "base-uri 'self'",

@@ -12,7 +12,9 @@ import type {
   MediaImage,
   ProductCard,
 } from "@/lib/types";
-import { mediaUrl, objectPosition } from "@/lib/media";
+import { mediaUrl, objectPosition, posterUrl } from "@/lib/media";
+import { backgroundVideoSrc, parseVideo, videoFrameClass } from "@/lib/video";
+import { BackgroundVideo, VideoPlayer } from "@/components/public/video-player";
 import { CategoryCard } from "@/components/public/category-card";
 import { ForgedImage } from "@/components/public/forged-image";
 import { ProductGrid } from "@/components/public/product-card";
@@ -42,6 +44,8 @@ export function HeroSection({ content, media }: { content: HeroContent; media: M
   const desktop = content.desktop_media_id ? media[content.desktop_media_id] : undefined;
   const mobile = (content.mobile_media_id ? media[content.mobile_media_id] : undefined) ?? desktop;
   const placeholder = desktop?.isPlaceholder || mobile?.isPlaceholder;
+  const bgSource = parseVideo(content.background_video_url);
+  const backgroundVideo = bgSource ? backgroundVideoSrc(bgSource) : null;
 
   if (content.text_below_image) return <HeroTextBelow content={content} desktop={desktop} mobile={mobile} />;
 
@@ -75,6 +79,7 @@ export function HeroSection({ content, media }: { content: HeroContent; media: M
               style={{ objectPosition: objectPosition(desktop) }}
             />
           )}
+          {backgroundVideo && <BackgroundVideo src={backgroundVideo} />}
           <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/35 to-charcoal/5 lg:bg-gradient-to-r lg:from-charcoal/80 lg:via-charcoal/40 lg:to-transparent" />
           {placeholder && (
             <span className="absolute top-3 right-3 bg-charcoal/80 px-2 py-0.5 text-[0.65rem] font-semibold tracking-[0.12em] text-soft-white uppercase">
@@ -172,6 +177,7 @@ export function CollectionsSection({ content, categories }: { content: Collectio
 /* 3 ─ Brand introduction ─────────────────────────────────────────────── */
 export function IntroductionSection({ content, media }: { content: IntroductionContent; media: Media }) {
   const image = content.media_id ? media[content.media_id] : undefined;
+  const video = parseVideo(content.video_url);
   return (
     <section className="border-y border-line bg-soft-white">
       <div className="site-container grid items-center gap-10 py-[var(--spacing-section)] lg:grid-cols-2 lg:gap-20">
@@ -190,7 +196,11 @@ export function IntroductionSection({ content, media }: { content: IntroductionC
             </Link>
           )}
         </div>
-        {image && <ForgedImage image={image} ratio="4/3" sizes="(min-width: 1024px) 45vw, 100vw" />}
+        {video ? (
+          <VideoPlayer source={video} title={content.heading} poster={image && !image.isPlaceholder ? posterUrl(image.path) : undefined} className={videoFrameClass(video)} />
+        ) : (
+          image && <ForgedImage image={image} ratio="4/3" sizes="(min-width: 1024px) 45vw, 100vw" />
+        )}
       </div>
     </section>
   );

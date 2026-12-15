@@ -2,10 +2,12 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, X, ZoomIn } from "lucide-react";
 import { mediaUrl, objectPosition } from "@/lib/media";
 import type { MediaImage } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import type { VideoSource } from "@/lib/video";
+import { VideoPlayer } from "@/components/public/video-player";
 
 /**
  * Horizontal swipe on touch screens. Returns handlers for the element and a check that tells a
@@ -43,20 +45,25 @@ function useSwipe(onSwipe: (direction: 1 | -1) => void) {
   };
 }
 
-export function ProductGallery({ images, productName }: { images: MediaImage[]; productName: string }) {
+/** Photographs, then the product video (if any) as the last item. */
+export function ProductGallery({ images, productName, video = null }: { images: MediaImage[]; productName: string; video?: VideoSource | null }) {
   const [index, setIndex] = useState(0);
+  const count = images.length + (video ? 1 : 0);
+  const showingVideo = Boolean(video) && index === images.length;
   const [zoomed, setZoomed] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const current = images[index];
 
+  // The viewer moves through photographs only.
   const go = useCallback((delta: number) => {
     setZoomed(false);
     setIndex((i) => (i + delta + images.length) % images.length);
   }, [images.length]);
 
   const many = images.length > 1;
-  const mainSwipe = useSwipe((d) => many && go(d));
+  // Swiping the main picture also reaches the video.
+  const mainSwipe = useSwipe((d) => count > 1 && setIndex((i) => (i + d + count) % count));
   // In the viewer a swipe changes image only when not zoomed in (then a drag is for looking around).
   const viewerSwipe = useSwipe((d) => many && !zoomed && go(d));
 
@@ -72,7 +79,7 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  if (!current) {
+  if (!current && !video) {
     return (
       <div className="grid aspect-[4/5] place-items-center border border-line bg-sandstone/40">
         <span className="text-xs tracking-[0.16em] text-stone uppercase">Photographs coming soon</span>
@@ -88,6 +95,9 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
   return (
     <div className="md:sticky md:top-24 lg:top-28">
       <div className="relative border border-line bg-soft-white">
+        {(showingVideo || !current) && video ? (
+          <VideoPlayer source={video} title={`${productName} — video`} fit="contain" className="aspect-[4/5]" />
+        ) : current ? (
         <button
           type="button"
           {...mainSwipe.handlers}
@@ -110,18 +120,28 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
             <ZoomIn className="h-4 w-4" aria-hidden />
           </span>
         </button>
-        {many && (
+        ) : null}
+        {count > 1 && !showingVideo && (
           <span aria-hidden className="absolute bottom-3 left-3 bg-charcoal/75 px-2 py-0.5 text-[0.7rem] font-medium tracking-wide text-soft-white tabular-nums lg:hidden print:hidden">
-            {index + 1} / {images.length}
+            {index + 1} / {count}
           </span>
         )}
-        {current.isPlaceholder && (
+        {video && current && !showingVideo && (
+          <button
+            type="button"
+            onClick={() => setIndex(images.length)}
+            className="absolute top-3 right-3 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-charcoal/80 px-3 text-xs font-medium tracking-wide text-soft-white hover:bg-charcoal print:hidden"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" aria-hidden /> Video
+          </button>
+        )}
+        {current?.isPlaceholder && !showingVideo && (
           <span className="absolute top-3 left-3 bg-charcoal/80 px-2 py-0.5 text-[0.65rem] font-semibold tracking-[0.12em] text-soft-white uppercase">Placeholder</span>
         )}
       </div>
 
-      {images.length > 1 && (
-        <ul className="mt-3 grid grid-cols-5 gap-2 print:hidden" aria-label="Product images">
+      {count > 1 && (
+        <ul className="mt-3 grid grid-cols-5 gap-2 print:hidden" aria-label="Product images and video">
           {images.map((img, i) => (
             <li key={img.id}>
               <button
@@ -135,6 +155,25 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
               </button>
             </li>
           ))}
+          {video && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setIndex(images.length)}
+                aria-label="Show video"
+                aria-current={showingVideo ? "true" : undefined}
+                className={cn("relative block aspect-square w-full overflow-hidden border bg-charcoal transition-colors", showingVideo ? "border-iron" : "border-line hover:border-stone")}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- the video still is already sized by YouTube/Cloudinary */}
+                {video.poster && <img src={video.poster} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
+                <span aria-hidden className="absolute inset-0 grid place-items-center">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-soft-white/95 text-charcoal">
+                    <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                  </span>
+                </span>
+              </button>
+            </li>
+          )}
         </ul>
       )}
 
@@ -171,6 +210,7 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
                 setOrigin(`${((e.clientX - rect.left) / rect.width) * 100}% ${((e.clientY - rect.top) / rect.height) * 100}%`);
               }}
             >
+              {current && (
               <Image
                 src={mediaUrl(current.path)}
                 alt={current.alt || productName}
@@ -181,6 +221,7 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
                 className="object-contain transition-transform duration-200"
                 style={{ transform: zoomed ? "scale(2.2)" : "none", transformOrigin: origin }}
               />
+              )}
             </button>
             {images.length > 1 && (
               <>
@@ -193,7 +234,7 @@ export function ProductGallery({ images, productName }: { images: MediaImage[]; 
               </>
             )}
           </div>
-          {current.alt && <p className="px-4 py-3 text-center text-sm text-sandstone">{current.alt}</p>}
+          {current?.alt && <p className="px-4 py-3 text-center text-sm text-sandstone">{current.alt}</p>}
         </div>
       </dialog>
     </div>

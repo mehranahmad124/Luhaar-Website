@@ -44,6 +44,7 @@ export default async function ProductEditPage({ params }: { params: Promise<{ id
       status: p.status,
       published_at: p.published_at,
       canonical_url: p.canonical_url ?? "",
+      video_url: (p.video_url as string | null | undefined) ?? "",
       seo_title: p.seo_title ?? "",
       seo_description: p.seo_description ?? "",
       seo_image: p.seo_image_id ? (media.get(p.seo_image_id) ?? null) : null,

@@ -98,6 +98,8 @@ const products: ProductDetail[] = PRODUCTS.map(([name, catSlug, n]) => {
     seoTitle: null,
     seoDescription: null,
     canonicalUrl: null,
+    // Local preview only: set PREVIEW_DEMO_VIDEO to a YouTube or Cloudinary link to see a product video.
+    videoUrl: n === 1 ? (process.env.PREVIEW_DEMO_VIDEO ?? null) : null,
     seoImage: null,
     noindex: true,
     primaryCategoryId: cat.id,

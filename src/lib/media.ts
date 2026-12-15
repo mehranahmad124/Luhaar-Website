@@ -64,3 +64,9 @@ export function toMediaImage(row: MediaRow | null | undefined): MediaImage | nul
     isPlaceholder: Boolean(row.is_placeholder),
   };
 }
+
+/** A large still of an image, used as a video's cover picture (plain <img>, not the image optimiser). */
+export function posterUrl(path: string): string {
+  if (isCloudinaryPath(path)) return cloudinaryTransform(path, "c_limit,w_1600,f_auto,q_auto");
+  return mediaUrl(path);
+}

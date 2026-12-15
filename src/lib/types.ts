@@ -81,6 +81,8 @@ export interface ProductDetail extends ProductCard {
   seoTitle: string | null;
   seoDescription: string | null;
   canonicalUrl: string | null;
+  /** YouTube or Cloudinary video link (see lib/video.ts), or null. */
+  videoUrl: string | null;
   seoImage: MediaImage | null;
   noindex: boolean;
   primaryCategoryId: string | null;
@@ -91,6 +93,8 @@ export interface PageSection {
   heading: string;
   body: string;
   media_id: string | null;
+  /** YouTube or Cloudinary video shown in place of the image (which becomes its cover). */
+  video_url?: string;
 }
 
 export interface PublicPage {
@@ -223,6 +227,8 @@ export interface HeroContent {
   mobile_media_id: string | null;
   /** For images that already contain text or a logo: show them uncropped, with the heading below. */
   text_below_image?: boolean;
+  /** Cloudinary video played muted and looping behind the heading (the image shows until it plays). */
+  background_video_url?: string;
 }
 export interface CollectionsContent {
   heading: string;
@@ -234,6 +240,8 @@ export interface IntroductionContent {
   heading: string;
   body: string;
   media_id: string | null;
+  /** YouTube or Cloudinary video shown in place of the image (which becomes its cover). */
+  video_url?: string;
   link_label: string;
   link_href: string;
 }

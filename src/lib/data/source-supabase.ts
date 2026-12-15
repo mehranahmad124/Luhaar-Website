@@ -319,6 +319,16 @@ export const supabaseSource: PublicSource = {
 /** Exposed for staff previews, which read drafts through the signed-in (RLS-checked) client. */
 export { mapPage as mapPageRow };
 
+/**
+ * The product's video link, read on its own so product pages keep working on a database
+ * where the video column has not been added yet (migration 20261215000100).
+ */
+async function loadProductVideo(client: SupabaseClient, id: string): Promise<string | null> {
+  const { data, error } = await client.from("products").select("video_url").eq("id", id).maybeSingle();
+  if (error) return null;
+  return ((data as { video_url?: string | null } | null)?.video_url ?? null) || null;
+}
+
 export async function loadProductDetail(client: SupabaseClient, column: "slug" | "id", value: string): Promise<ProductDetail | null> {
     const { data, error } = await client
       .from("products")
@@ -345,7 +355,7 @@ export async function loadProductDetail(client: SupabaseClient, column: "slug" |
       product_tags: { tag: { name: string } | null }[];
     };
     const imageRows = [...r.product_images].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.position - b.position);
-    const media = await getMedia([...imageRows.map((i) => i.media_id), r.seo_image_id]);
+    const [media, videoUrl] = await Promise.all([getMedia([...imageRows.map((i) => i.media_id), r.seo_image_id]), loadProductVideo(client, r.id)]);
     const images = imageRows.map((i) => media.get(i.media_id)).filter((m): m is MediaImage => Boolean(m));
 
     // Category trail (parent → child) for breadcrumbs.
@@ -389,6 +399,7 @@ export async function loadProductDetail(client: SupabaseClient, column: "slug" |
       seoTitle: r.seo_title,
       seoDescription: r.seo_description,
       canonicalUrl: r.canonical_url,
+      videoUrl,
       seoImage: media.get(r.seo_image_id ?? "") ?? null,
       noindex: r.noindex,
       primaryCategoryId: r.primary_category_id,

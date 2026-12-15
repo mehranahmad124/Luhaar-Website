@@ -1,6 +1,20 @@
 import { z } from "zod";
 import { isSafeLink, RESERVED_SLUGS } from "@/lib/urls";
 import { SLUG_PATTERN } from "@/lib/utils";
+import { parseVideo, VIDEO_URL_MAX, videoUrlProblem } from "@/lib/video";
+
+/** Optional YouTube or Cloudinary video link; empty means none. */
+const videoUrl = z
+  .string()
+  .trim()
+  .max(VIDEO_URL_MAX)
+  .default("")
+  .superRefine((v, ctx) => {
+    const problem = videoUrlProblem(v);
+    if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+  });
+/** Background videos must be a video file: embedded players cannot play silently behind text. */
+const backgroundVideoUrl = videoUrl.refine((v) => !v || parseVideo(v)?.kind === "file", "Background videos need a direct video file link (Cloudinary or .mp4). YouTube and social media videos cannot play silently in the background.");
 
 /* ─── Shared primitives ─────────────────────────────────────────────── */
 export const uuid = z.string().uuid();
@@ -87,6 +101,7 @@ export const productSchema = z.object({
     .nullable()
     .transform((v) => (v ? v : null))
     .refine((v) => v === null || /^https:\/\//.test(v) || v.startsWith("/"), "Canonical URL must start with https:// or /"),
+  video_url: videoUrl,
   ...seoFields,
   images: z
     .array(z.object({ media_id: uuid }))
@@ -117,6 +132,7 @@ export const pageSectionSchema = z.object({
   heading: z.string().trim().max(200).default(""),
   body: z.string().trim().max(10000).default(""),
   media_id: optionalUuid,
+  video_url: videoUrl,
 });
 
 export const pageSchema = z.object({
@@ -153,6 +169,7 @@ export const homepageContentSchemas = {
     desktop_media_id: optionalUuid,
     mobile_media_id: optionalUuid,
     text_below_image: z.boolean().default(false),
+    background_video_url: backgroundVideoUrl,
   }),
   collections: z.object({ heading: z.string().trim().min(1).max(90), intro: z.string().trim().max(300), category_ids: z.array(uuid).max(12) }),
   introduction: z.object({
@@ -160,6 +177,7 @@ export const homepageContentSchemas = {
     heading: z.string().trim().min(1).max(120),
     body: z.string().trim().max(1200),
     media_id: optionalUuid,
+    video_url: videoUrl,
     link_label: z.string().trim().max(40),
     link_href: z.union([safeLink, z.literal("")]),
   }),

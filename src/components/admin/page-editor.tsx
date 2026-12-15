@@ -10,12 +10,12 @@ import { pagePath } from "@/lib/urls";
 import { slugify } from "@/lib/utils";
 import { Card, Field, Notice } from "@/components/admin/ui";
 import { ConfirmButton, SerpPreview, SortableList, useUnsavedChanges } from "@/components/admin/client-ui";
-import { ImageField, MediaPicker, thumbUrl } from "@/components/admin/media";
+import { ImageField, MediaPicker, thumbUrl, VideoField } from "@/components/admin/media";
 import { MarkdownEditor } from "@/components/admin/markdown-editor";
 import { toast } from "@/components/admin/toast";
 
 type Img = { id: string; path: string; alt_text: string };
-type Section = { key: string; heading: string; body: string; media: Img | null };
+type Section = { key: string; heading: string; body: string; media: Img | null; video_url: string };
 export interface EditorPage {
   id: string;
   system_key: string | null;
@@ -63,7 +63,7 @@ export function PageEditor({ page, canWrite, canDelete }: { page: EditorPage | n
     start(async () => {
       const r = await savePage(page?.id ?? null, {
         title: v.title, slug: v.slug, excerpt: v.excerpt, body: v.body,
-        sections: v.sections.map((s) => ({ heading: s.heading, body: s.body, media_id: s.media?.id ?? null })),
+        sections: v.sections.map((s) => ({ heading: s.heading, body: s.body, media_id: s.media?.id ?? null, video_url: s.video_url ?? "" })),
         featured_media_id: v.featured?.id ?? null, gallery_media_ids: v.gallery.map((g) => g.id),
         status: status ?? v.status, show_in_sitemap: v.show_in_sitemap, seo_title: v.seo_title, seo_description: v.seo_description,
         seo_image_id: v.seo_image?.id ?? null, noindex: v.noindex, expected_updated_at: updatedAt,
@@ -127,7 +127,7 @@ export function PageEditor({ page, canWrite, canDelete }: { page: EditorPage | n
           title="Content sections"
           description="Optional blocks with a heading, text and an image, shown in order after the main content."
           actions={
-            <button type="button" className="admin-btn-secondary h-8" onClick={() => set("sections", [...v.sections, { key: `n${Date.now()}`, heading: "", body: "", media: null }])}>
+            <button type="button" className="admin-btn-secondary h-8" onClick={() => set("sections", [...v.sections, { key: `n${Date.now()}`, heading: "", body: "", media: null, video_url: "" }])}>
               <Plus className="h-4 w-4" aria-hidden /> Add section
             </button>
           }
@@ -151,7 +151,10 @@ export function PageEditor({ page, canWrite, canDelete }: { page: EditorPage | n
                       Remove section
                     </button>
                   </div>
-                  <ImageField label="Image" folder="pages" value={s.media} onChange={(a) => setSection(s.key, { media: pick(a) })} />
+                  <div className="space-y-4 lg:w-80">
+                    <ImageField label="Image" folder="pages" value={s.media} onChange={(a) => setSection(s.key, { media: pick(a) })} help={s.video_url ? "Used as the video's cover picture." : undefined} />
+                    <VideoField label="Video (optional)" value={s.video_url ?? ""} onChange={(url) => setSection(s.key, { video_url: url })} help="Shown instead of the image." />
+                  </div>
                 </div>
               )}
             />
