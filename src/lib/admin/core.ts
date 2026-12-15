@@ -40,12 +40,16 @@ export async function runAction<T>(permission: Permission, fn: (session: StaffSe
   }
 }
 
+/** Friendly names for columns that must be unique. */
+const FIELD_LABELS: Record<string, string> = { sku: "product reference", slug: "URL slug", email: "email address", path: "address" };
+
 /** Translate common Postgres errors into helpful messages. */
 export function dbError(error: { code?: string; message: string; details?: string } | null, context: string): never {
   if (!error) throw new UserError(`${context} failed.`);
   if (error.code === "23505") {
     const field = /\((\w+)\)/.exec(error.details ?? error.message)?.[1] ?? "value";
-    throw new UserError(`That ${field.replace("upper(", "").replace("lower(", "")} is already in use.`, { [field]: "Already in use" });
+    const label = FIELD_LABELS[field] ?? field.replace(/_/g, " ");
+    throw new UserError(`That ${label} is already in use. Choose another one.`, { [field]: "Already in use" });
   }
   if (error.code === "23503") throw new UserError(`${context}: this item is still referenced elsewhere.`);
   if (error.code === "23514" || error.code === "P0001") throw new UserError(error.message);
