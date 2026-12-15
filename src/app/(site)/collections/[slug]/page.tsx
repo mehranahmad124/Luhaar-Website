@@ -6,6 +6,8 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import type { CategorySummary } from "@/lib/types";
 import { CatalogView } from "@/components/public/catalog-view";
 import { PageIntro } from "@/components/public/page-intro";
+import Link from "next/link";
+import { FileText } from "lucide-react";
 
 type Params = Promise<{ slug: string }>;
 
@@ -55,6 +57,12 @@ export default async function CategoryPage({ params, searchParams }: { params: P
         crumbs={[{ name: "Collections", href: "/collections" }, ...chain.map((c) => ({ name: c.name, href: `/collections/${c.slug}` }))]}
       />
       <section aria-label={`${category.name} pieces`} className="site-container pb-[var(--spacing-section)]">
+        <p className="-mt-4 mb-6 flex justify-end md:-mt-8">
+          <Link href={`/collections/${category.slug}/line-sheet`} className="inline-flex min-h-10 items-center gap-2 text-sm text-iron hover:text-charcoal">
+            <FileText className="h-4 w-4" aria-hidden />
+            <span className="link-underline">Printable line sheet</span>
+          </Link>
+        </p>
         <CatalogView
           basePath={`/collections/${category.slug}`}
           query={query}

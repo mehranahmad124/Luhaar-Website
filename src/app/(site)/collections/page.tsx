@@ -5,6 +5,7 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import { CatalogView } from "@/components/public/catalog-view";
 import { CategoryCard } from "@/components/public/category-card";
 import { PageIntro } from "@/components/public/page-intro";
+import { RecentlyViewed } from "@/components/public/recently-viewed";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<RawSearchParams> }): Promise<Metadata> {
   const [settings, sp] = await Promise.all([getSettings(), searchParams]);
@@ -52,6 +53,7 @@ export default async function CollectionsPage({ searchParams }: { searchParams: 
         </h2>
         <CatalogView basePath="/collections" query={query} allCategories={categories} />
       </section>
+      {browsing && <RecentlyViewed className="site-container pb-[var(--spacing-section)]" />}
     </>
   );
 }

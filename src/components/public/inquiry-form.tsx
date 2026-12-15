@@ -27,6 +27,9 @@ interface Props {
 
 type Status = { kind: "idle" } | { kind: "success"; reference: string; emailNote: string } | { kind: "error"; message: string };
 
+/** One-tap answers for the quantity field; visitors can still type anything. */
+const QUANTITY_PRESETS = ["1 piece", "2–10 pieces", "10–50 pieces", "50–100 pieces", "100+ pieces", "Regular orders"];
+
 export function InquiryForm({ defaultType = "general", productName, productReference, allowAttachment = true, showQuantity = true, submitLabel = "Send Inquiry", lockType, defaultMessage, onSent }: Props) {
   const formId = useId();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -55,6 +58,8 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
     defaultValues: defaults,
     shouldFocusError: true,
   });
+
+  const quantity = watch("quantity");
 
   // Unsent text is kept in this tab (see inquiry-draft.ts) and offered back on return.
   const draftKeyRef = useRef<string | null>(null);
@@ -241,6 +246,19 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
               Quantity required <span className="font-normal text-stone">(optional)</span>
             </label>
             <input {...register("quantity")} {...field("quantity")} placeholder="e.g. 1 piece, 50 units per month" className="field-input" />
+            <div role="group" aria-label="Common quantities" className="mt-2 flex flex-wrap gap-2">
+              {QUANTITY_PRESETS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  aria-pressed={quantity === q}
+                  onClick={() => setValue("quantity", q, { shouldDirty: true })}
+                  className="min-h-9 border border-line px-3 text-xs text-iron transition-colors hover:border-iron aria-pressed:border-iron aria-pressed:bg-iron aria-pressed:text-soft-white"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
