@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGptInstructions, chatgptOpenUrl, DEFAULT_CHATGPT_HELPER, isGptUrl, matchCategory, matchSpecs, parseChatgptAnswer, type SpecDef } from "@/lib/chatgpt-helper";
+import { buildGptInstructions, chatgptOpenUrl, DEFAULT_CHATGPT_HELPER, isGptUrl, matchCategory, matchSpecs, MAX_PHOTO_DESIGNS, parseChatgptAnswer, PHOTO_STYLES, photoDesigns, type SpecDef } from "@/lib/chatgpt-helper";
 import { chatgptHelperSettingsSchema } from "@/lib/validation/admin";
 
 const REPLY = `Here are the product details:
@@ -97,5 +97,42 @@ describe("settings and instructions", () => {
     expect(text).toContain('"Knives", "Rings"');
     expect(text).toContain('"Blade length" (number + mm, cm or in)');
     expect(text.length).toBeLessThan(8000);
+  });
+});
+
+describe("photo designs", () => {
+  const ctx = { brandName: "Craftvik", categories: [], specs: [] };
+
+  it("asks for one image per ticked design, in order, plus the custom design", () => {
+    const s = { ...DEFAULT_CHATGPT_HELPER, photo_designs: ["dark", "white"], photo_style: "On a mossy rock in a misty forest." };
+    expect(photoDesigns(s).map((d) => d.label)).toEqual(["Dark luxury", "White studio", "Custom"]);
+    const text = buildGptInstructions(s, ctx);
+    expect(text).toContain("create 3 separate photographs");
+    expect(text).toContain("Design 1 — Dark luxury:");
+    expect(text).toContain("Design 3 — Custom: On a mossy rock");
+    expect(text).toContain('"design 2 again"');
+  });
+
+  it("keeps old settings working (one preset stored as the style) and never asks for zero photos", () => {
+    const old = { ...DEFAULT_CHATGPT_HELPER, photo_designs: [], photo_style: PHOTO_STYLES[1]!.prompt };
+    expect(photoDesigns(old).map((d) => d.label)).toEqual(["Dark luxury"]);
+    // Saved before designs existed: defaults fill in photo_designs, and the stored white style is not doubled.
+    expect(photoDesigns({ ...DEFAULT_CHATGPT_HELPER, photo_style: PHOTO_STYLES[0]!.prompt }).map((d) => d.label)).toEqual(["White studio", "Dark luxury", "Rustic wood"]);
+    expect(photoDesigns({ photo_designs: [], photo_style: "" })).toEqual([{ label: "White studio", prompt: PHOTO_STYLES[0]!.prompt }]);
+    expect(buildGptInstructions({ ...DEFAULT_CHATGPT_HELPER, photo_designs: ["wood"] }, ctx)).toContain("create one new photograph");
+  });
+
+  it("caps designs at the maximum and drops unknown ids", () => {
+    const s = { photo_designs: ["white", "dark", "wood", "stone", "velvet"], photo_style: "Custom thing" };
+    expect(photoDesigns(s)).toHaveLength(MAX_PHOTO_DESIGNS);
+    const parsed = chatgptHelperSettingsSchema.safeParse({ ...DEFAULT_CHATGPT_HELPER, photo_designs: ["white", "nope", "white"] });
+    expect(parsed.success && parsed.data.photo_designs).toEqual(["white"]);
+    expect(chatgptHelperSettingsSchema.safeParse({ ...DEFAULT_CHATGPT_HELPER, photo_designs: ["white", "dark", "wood", "stone", "velvet"] }).success).toBe(false);
+  });
+
+  it("fits ChatGPT's 8,000-character limit with the maximum designs and long custom text", () => {
+    const s = { ...DEFAULT_CHATGPT_HELPER, photo_designs: ["white", "dark", "forge"], photo_style: "x".repeat(600), extra_notes: "y".repeat(1000), writing_tone: "z".repeat(400) };
+    const many = { brandName: "Craftvik", brandDescription: "d".repeat(500), categories: Array.from({ length: 12 }, (_, i) => `Category ${i}`), specs: Array.from({ length: 15 }, (_, i) => ({ label: `Spec ${i}`, value_type: "text" as const, unit_kind: "none" as const })) };
+    expect(buildGptInstructions(s, many).length).toBeLessThan(8000);
   });
 });

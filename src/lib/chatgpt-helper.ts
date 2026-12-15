@@ -14,10 +14,16 @@
 export interface ChatgptHelperSettings {
   /** Link to the admin's ChatGPT Project or Custom GPT, e.g. https://chatgpt.com/g/g-p-abc123/project */
   gpt_url: string;
+  /** Ready-made photo designs (PHOTO_STYLES ids) ChatGPT makes for every product; the admin picks one. */
+  photo_designs: string[];
+  /** Optional custom design, in the admin's own words. (Older settings kept the single photo style here.) */
   photo_style: string;
   writing_tone: string;
   extra_notes: string;
 }
+
+/** At most this many designs per product: each is a separate image in ChatGPT, and they take time. */
+export const MAX_PHOTO_DESIGNS = 4;
 
 export const PHOTO_STYLES: { id: string; label: string; prompt: string }[] = [
   { id: "white", label: "White studio", prompt: "Clean pure-white seamless studio background, soft even lighting, gentle natural shadow under the product, e-commerce catalogue look." },
@@ -25,14 +31,35 @@ export const PHOTO_STYLES: { id: string; label: string; prompt: string }[] = [
   { id: "wood", label: "Rustic wood", prompt: "Product resting on a rustic dark wooden workbench, warm natural window light, shallow depth of field, handcrafted workshop mood." },
   { id: "parchment", label: "Warm parchment", prompt: "Warm parchment / cream paper background, soft diffused daylight, calm heritage look that matches an artisan brand." },
   { id: "stone", label: "Slate stone", prompt: "Product placed on dark slate stone, cool soft light, small natural shadow, refined and minimal." },
+  { id: "grey", label: "Soft grey gradient", prompt: "Smooth light-grey to white gradient studio background, soft top light, subtle reflection under the product, modern and clean." },
+  { id: "velvet", label: "Black velvet", prompt: "Product laid on deep black velvet fabric, focused soft spotlight, rich contrast, jewellery-shop display look." },
+  { id: "forge", label: "Blacksmith forge", prompt: "Product on an old iron anvil in a blacksmith's forge, warm glow of embers softly blurred in the background, moody but clear, product in sharp focus." },
+  { id: "linen", label: "Natural linen", prompt: "Product on natural beige linen cloth, soft morning daylight, gentle shadows, calm handmade lifestyle look." },
 ];
 
 export const DEFAULT_CHATGPT_HELPER: ChatgptHelperSettings = {
   gpt_url: "",
-  photo_style: PHOTO_STYLES[0]!.prompt,
+  photo_designs: ["white", "dark", "wood"],
+  photo_style: "",
   writing_tone: "Warm, honest and premium. Short sentences. British English. No exaggeration, no made-up history or claims.",
   extra_notes: "",
 };
+
+/** The designs ChatGPT should make, in order: the ticked presets, then the custom design (if any). */
+export function photoDesigns(settings: Pick<ChatgptHelperSettings, "photo_designs" | "photo_style">): { label: string; prompt: string }[] {
+  const list = (settings.photo_designs ?? [])
+    .map((id) => PHOTO_STYLES.find((p) => p.id === id))
+    .filter((p): p is (typeof PHOTO_STYLES)[number] => Boolean(p))
+    .map((p) => ({ label: p.label, prompt: p.prompt }));
+  const custom = (settings.photo_style ?? "").trim();
+  if (custom) {
+    // Older settings stored a preset's text here: keep it as that preset.
+    const preset = PHOTO_STYLES.find((p) => p.prompt === custom);
+    list.push(preset ? { label: preset.label, prompt: preset.prompt } : { label: "Custom", prompt: custom });
+  }
+  const unique = list.filter((d, i) => list.findIndex((x) => x.prompt === d.prompt) === i).slice(0, MAX_PHOTO_DESIGNS);
+  return unique.length ? unique : [{ label: PHOTO_STYLES[0]!.label, prompt: PHOTO_STYLES[0]!.prompt }];
+}
 
 /**
  * A ChatGPT Project (https://chatgpt.com/g/g-p-<id>/project) or a Custom GPT
@@ -61,6 +88,7 @@ export function buildGptInstructions(settings: ChatgptHelperSettings, ctx: Instr
   const specs = ctx.specs.length ? ctx.specs.map((s) => `"${s.label}"${UNIT_HINT[s.unit_kind]}`).join(", ") : "(none defined yet)";
   const categories = ctx.categories.length ? ctx.categories.map((c) => `"${c}"`).join(", ") : "(none defined yet)";
   const extra = settings.extra_notes.trim();
+  const designs = photoDesigns(settings);
   return `You are the product studio for ${ctx.brandName}${ctx.brandDescription ? ` — ${ctx.brandDescription.trim().replace(/[.\s]+$/, "")}` : ""}.
 
 The user sends one photo of a single product, usually with no text. Always do BOTH steps below, in this order, without asking questions first.
@@ -90,14 +118,27 @@ Rules:
 - Writing tone: ${settings.writing_tone.trim() || DEFAULT_CHATGPT_HELPER.writing_tone}
 - Valid JSON only: double quotes, no comments, no trailing commas.
 
-STEP 2 — PRODUCT PHOTO
-Then create one new photograph of the SAME product from the user's photo.
-- Keep the product exactly as it is: same shape, proportions, handle, engravings, patterns, colours, number of parts. Do not add, remove or "improve" any part of the product. No text, logos or watermarks.
-- Completely remove and replace the original background and surroundings. Do not keep any part of the original background.
-- New style: ${settings.photo_style.trim() || DEFAULT_CHATGPT_HELPER.photo_style}
-- Whole product visible and centred, sharp focus, realistic, square or 4:5 format.
+${photoStep(designs)}
 ${extra ? `\nAlso: ${extra}\n` : ""}
-If the user writes a follow-up like "photo again" or "only the photo", redo only step 2. If they write "details again", redo only step 1.`;
+Follow-ups: "photo again" = redo only step 2; "details again" = redo only step 1;${designs.length > 1 ? ' "design 2 again" = redo only that design; "more designs" = 2 new designs in other styles that suit the product;' : ' "more designs" = 2 more photos in other styles that suit the product;'} "wider" or "closer" = redo the last photo with the product smaller or larger in the frame.`;
+}
+
+function photoStep(designs: { label: string; prompt: string }[]): string {
+  const rules = `- Keep the product exactly as it is: same shape, proportions, handle, engravings, patterns, colours, number of parts. Do not add, remove or "improve" any part of the product. No text, logos or watermarks.
+- Completely remove and replace the original background and surroundings. Do not keep any part of the original background.
+- Whole product visible and centred, sharp focus, realistic, square or 4:5 format.`;
+  if (designs.length === 1) {
+    return `STEP 2 — PRODUCT PHOTO
+Then create one new photograph of the SAME product from the user's photo.
+${rules}
+- Style: ${designs[0]!.prompt}`;
+  }
+  return `STEP 2 — PRODUCT PHOTOS (${designs.length} DESIGNS)
+Then create ${designs.length} separate photographs of the SAME product from the user's photo, one image per design, in this order, so the user can pick the one they like:
+${designs.map((d, i) => `Design ${i + 1} — ${d.label}: ${d.prompt}`).join("\n")}
+Rules for every design:
+${rules}
+- Every design must show the identical product; only the background, surface and light change.`;
 }
 
 /** Same instructions, as a one-off message for people who have not set up the Custom GPT yet. */

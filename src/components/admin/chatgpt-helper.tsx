@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ClipboardPaste, Loader2, Send, Sparkles, Undo2 } from "lucide-react";
-import { buildOneOffPrompt, chatgptOpenUrl, isGptUrl, parseChatgptAnswer, type ChatgptAnswer, type ChatgptHelperSettings, type InstructionContext } from "@/lib/chatgpt-helper";
+import { buildOneOffPrompt, chatgptOpenUrl, isGptUrl, parseChatgptAnswer, photoDesigns, type ChatgptAnswer, type ChatgptHelperSettings, type InstructionContext } from "@/lib/chatgpt-helper";
 import { cloudinaryTransform, isCloudinaryPath, mediaUrl } from "@/lib/media";
 import { Card } from "@/components/admin/ui";
 import { thumbUrl } from "@/components/admin/media";
@@ -67,6 +67,7 @@ export function ChatgptHelperPanel({
   const [uploading, setUploading] = useState(false);
   const [step, setStep] = useState(0);
   const hasGpt = isGptUrl(settings.gpt_url);
+  const designCount = photoDesigns(settings).length;
 
   // Keep the latest callbacks for the page-wide paste listener without re-binding it.
   const handlers = useRef({ onAnswer, onImage });
@@ -179,7 +180,9 @@ export function ChatgptHelperPanel({
     { title: "Send the photo", text: "Copies the main photo and opens ChatGPT." },
     { title: "In ChatGPT", text: hasGpt ? "Press Ctrl+V, then Enter." : "Press Ctrl+V, add the instructions, press Enter." },
     { title: "Paste the details", text: "Click Copy code on ChatGPT's details box, come back, press Ctrl+V." },
-    { title: "Paste the photo", text: "Click Copy image on ChatGPT's photo, come back, press Ctrl+V." },
+    designCount > 1
+      ? { title: "Pick a photo", text: `ChatGPT makes ${designCount} designs. Click Copy image on the one you like, come back, press Ctrl+V.` }
+      : { title: "Paste the photo", text: "Click Copy image on ChatGPT's photo, come back, press Ctrl+V." },
   ];
 
   return (

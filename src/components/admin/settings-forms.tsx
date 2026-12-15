@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { Check, Copy } from "lucide-react";
-import { buildGptInstructions, PHOTO_STYLES, type ChatgptHelperSettings, type InstructionContext } from "@/lib/chatgpt-helper";
+import { buildGptInstructions, MAX_PHOTO_DESIGNS, PHOTO_STYLES, photoDesigns, type ChatgptHelperSettings, type InstructionContext } from "@/lib/chatgpt-helper";
 import Link from "next/link";
 import { THEME_PRESETS } from "@/lib/theme";
 
@@ -281,11 +281,20 @@ function AnalyticsForm({ initial }: { initial: AnalyticsSettings }) {
 }
 
 function ChatgptHelperForm({ initial, context }: { initial: ChatgptHelperSettings; context: InstructionContext }) {
-  const [v, setV] = useState(initial);
+  // Older settings stored one preset's text as the style: that preset is now a ticked design instead.
+  const [v, setV] = useState<ChatgptHelperSettings>(() => {
+    const preset = PHOTO_STYLES.find((p) => p.prompt === initial.photo_style.trim());
+    if (!preset) return initial;
+    const ids = initial.photo_designs.includes(preset.id) ? initial.photo_designs : [...initial.photo_designs, preset.id].slice(0, MAX_PHOTO_DESIGNS);
+    return { ...initial, photo_designs: ids, photo_style: "" };
+  });
   const [copied, setCopied] = useState(false);
   const { errors, pending, save } = useSave("chatgpt_helper");
   const instructions = buildGptInstructions(v, context);
-  const presetId = PHOTO_STYLES.find((p) => p.prompt === v.photo_style)?.id ?? "custom";
+  const designs = photoDesigns(v);
+  const used = v.photo_designs.length + (v.photo_style.trim() ? 1 : 0);
+  const toggleDesign = (id: string, on: boolean) =>
+    setV({ ...v, photo_designs: on ? PHOTO_STYLES.map((p) => p.id).filter((x) => x === id || v.photo_designs.includes(x)) : v.photo_designs.filter((x) => x !== id) });
 
   const copy = async () => {
     try {
@@ -301,7 +310,7 @@ function ChatgptHelperForm({ initial, context }: { initial: ChatgptHelperSetting
     <div className="space-y-6">
       <Card title="ChatGPT helper" description="Use your own ChatGPT Plus account to make product photos and write product details. Nothing is sent to ChatGPT by the website, and it costs nothing extra.">
         <ol className="list-decimal space-y-1.5 pl-5 text-sm">
-          <li>Choose the photo style and writing tone below, then click <strong>Save</strong>.</li>
+          <li>Tick the photo designs you want and set the writing tone below, then click <strong>Save</strong>.</li>
           <li>
             In <a href="https://chatgpt.com/" target="_blank" rel="noreferrer" className="underline">ChatGPT</a>, click <strong>+</strong> next to <strong>Projects</strong> in the sidebar. Name it, for example “{context.brandName} Product Studio”, choose <strong>Project-only memory</strong> and create it.
           </li>
@@ -316,29 +325,46 @@ function ChatgptHelperForm({ initial, context }: { initial: ChatgptHelperSetting
           <Field label="Your ChatGPT project link" htmlFor="cg-url" error={errors.gpt_url} help="Leave empty to use a normal ChatGPT chat (you will then paste the instructions yourself each time).">
             <input id="cg-url" className="admin-input" placeholder="https://chatgpt.com/g/g-p-…/project" value={v.gpt_url} onChange={(e) => setV({ ...v, gpt_url: e.target.value })} />
           </Field>
-          <Field label="Photo style" htmlFor="cg-preset">
-            <select
-              id="cg-preset"
-              className="admin-input"
-              value={presetId}
-              onChange={(e) => {
-                const p = PHOTO_STYLES.find((x) => x.id === e.target.value);
-                if (p) setV({ ...v, photo_style: p.prompt });
-              }}
-            >
-              {PHOTO_STYLES.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-              <option value="custom" disabled>
-                Custom (edited below)
-              </option>
-            </select>
+          <fieldset>
+            <legend className="admin-label">Photo designs</legend>
+            <p className="admin-help mb-2">
+              ChatGPT makes one photo for each design you tick, so you can pick the one you like. Choose up to {MAX_PHOTO_DESIGNS} (more designs take longer). {used} of {MAX_PHOTO_DESIGNS} chosen.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {PHOTO_STYLES.map((p) => {
+                const on = v.photo_designs.includes(p.id);
+                return (
+                  <label key={p.id} className={cn("flex cursor-pointer gap-2 rounded-md border p-2.5 text-sm", on ? "border-admin-brand bg-admin-brand/[0.06]" : "border-admin-border", !on && used >= MAX_PHOTO_DESIGNS && "cursor-not-allowed opacity-50")}>
+                    <input type="checkbox" className="mt-0.5" checked={on} disabled={!on && used >= MAX_PHOTO_DESIGNS} onChange={(e) => toggleDesign(p.id, e.target.checked)} />
+                    <span>
+                      <span className="font-medium">{p.label}</span>
+                      <span className="block text-xs text-admin-muted">{p.prompt}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            {errors.photo_designs && <p className="mt-1 text-xs text-red-600">{errors.photo_designs}</p>}
+          </fieldset>
+          <Field
+            label="Your own design (optional)"
+            htmlFor="cg-style"
+            error={errors.photo_style}
+            help="Describe a background and light in your own words, e.g. “on a moss-covered rock in a misty forest”. It counts as one of the designs."
+          >
+            <textarea
+              id="cg-style"
+              rows={2}
+              maxLength={600}
+              className="admin-textarea"
+              value={v.photo_style}
+              disabled={!v.photo_style.trim() && used >= MAX_PHOTO_DESIGNS}
+              onChange={(e) => setV({ ...v, photo_style: e.target.value })}
+            />
           </Field>
-          <Field label="Photo style description" htmlFor="cg-style" error={errors.photo_style} help="What ChatGPT is told about the background and lighting. You can edit it.">
-            <textarea id="cg-style" rows={3} maxLength={600} className="admin-textarea" value={v.photo_style} onChange={(e) => setV({ ...v, photo_style: e.target.value })} />
-          </Field>
+          <p className="text-sm">
+            ChatGPT will make: {designs.map((d, i) => `${i + 1}. ${d.label}`).join(" · ")}
+          </p>
           <Field label="Writing tone" htmlFor="cg-tone" error={errors.writing_tone}>
             <textarea id="cg-tone" rows={2} maxLength={400} className="admin-textarea" value={v.writing_tone} onChange={(e) => setV({ ...v, writing_tone: e.target.value })} />
           </Field>
@@ -353,7 +379,7 @@ function ChatgptHelperForm({ initial, context }: { initial: ChatgptHelperSetting
 
       <Card
         title="Instructions for your ChatGPT project"
-        description={`${instructions.length.toLocaleString()} of 8,000 characters. Includes your categories and specification fields.`}
+        description={`${instructions.length.toLocaleString()} of 8,000 characters. Includes your designs, categories and specification fields. After saving a change, paste them into your ChatGPT project again.`}
         actions={
           <button type="button" className="admin-btn-secondary h-8" onClick={() => void copy()}>
             {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />} {copied ? "Copied" : "Copy instructions"}

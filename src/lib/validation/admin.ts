@@ -4,7 +4,7 @@ import { SLUG_PATTERN } from "@/lib/utils";
 import { parseVideo, VIDEO_URL_MAX, videoUrlProblem } from "@/lib/video";
 import { HIGHLIGHT_ICONS } from "@/lib/types";
 import { cleanDesigns } from "@/lib/homepage-designs";
-import { isGptUrl } from "@/lib/chatgpt-helper";
+import { isGptUrl, MAX_PHOTO_DESIGNS, PHOTO_STYLES } from "@/lib/chatgpt-helper";
 
 /** Optional YouTube or Cloudinary video link; empty means none. */
 const videoUrl = z
@@ -298,6 +298,11 @@ export const chatgptHelperSettingsSchema = z.object({
     .trim()
     .max(300)
     .refine((v) => v === "" || isGptUrl(v), "Paste your ChatGPT project's address, e.g. https://chatgpt.com/g/g-p-abc123/project"),
+  photo_designs: z
+    .array(z.string())
+    .default([])
+    .transform((ids) => [...new Set(ids)].filter((id) => PHOTO_STYLES.some((p) => p.id === id)))
+    .refine((ids) => ids.length <= MAX_PHOTO_DESIGNS, `Choose at most ${MAX_PHOTO_DESIGNS} designs`),
   photo_style: z.string().trim().max(600),
   writing_tone: z.string().trim().max(400),
   extra_notes: z.string().trim().max(1000),
