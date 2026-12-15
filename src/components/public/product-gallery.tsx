@@ -102,11 +102,10 @@ export function ProductGallery({ images, productName, video = null }: { images: 
           type="button"
           {...mainSwipe.handlers}
           onClick={() => !mainSwipe.consumeSwipe() && open()}
-          className="group relative block aspect-[4/5] w-full cursor-zoom-in touch-pan-y overflow-hidden"
+          className="group relative block aspect-[4/5] w-full cursor-zoom-in touch-pan-y overflow-hidden bg-white"
           aria-label={`Enlarge image ${index + 1} of ${images.length}`}
         >
-          {/* The whole photo is shown (never cropped); a blurred copy fills the spare space. */}
-          <Image src={mediaUrl(current.path)} alt="" aria-hidden fill sizes="(min-width: 768px) 50vw, 100vw" unoptimized={current.path.endsWith(".svg")} className="scale-110 object-cover opacity-60 blur-2xl" />
+          {/* The whole photo is shown, never cropped; spare space is white like a studio background. */}
           <Image
             src={mediaUrl(current.path)}
             alt={current.alt || productName}

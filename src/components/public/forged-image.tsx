@@ -15,8 +15,8 @@ interface Props {
   imgClassName?: string;
   fallbackLabel?: string;
   /**
-   * "cover" (default) fills the box and may crop. "contain" shows the whole photo and fills
-   * the spare space with a soft blurred copy of it, for product photos that must not be cut.
+   * "cover" (default) fills the box and may crop. "contain" shows the whole photo on a white
+   * background, for product photos that must not be cut.
    */
   fit?: "cover" | "contain";
 }
@@ -28,12 +28,9 @@ interface Props {
 export function ForgedImage({ image, sizes, ratio, priority, eager, className, imgClassName, fallbackLabel = "Image coming soon", fit = "cover" }: Props) {
   const contain = fit === "contain";
   return (
-    <div className={cn("relative overflow-hidden bg-sandstone/50", className)} style={{ aspectRatio: ratio }}>
+    <div className={cn("relative overflow-hidden", image && contain ? "bg-white" : "bg-sandstone/50", className)} style={{ aspectRatio: ratio }}>
       {image ? (
         <>
-          {contain && (
-            <Image src={mediaUrl(image.path)} alt="" aria-hidden fill sizes={sizes} unoptimized={image.path.endsWith(".svg")} className="scale-110 object-cover opacity-60 blur-2xl" />
-          )}
           <Image
             src={mediaUrl(image.path)}
             alt={image.alt}
