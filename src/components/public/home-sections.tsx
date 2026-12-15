@@ -26,6 +26,18 @@ import { ProductGrid } from "@/components/public/product-card";
 
 type Media = Record<string, MediaImage>;
 
+/** Centred heading with a short rule beneath it, used by the newer storefront-style sections. */
+export function CenteredHeader({ eyebrow, title, intro, light }: { eyebrow?: string; title: string; intro?: string; light?: boolean }) {
+  return (
+    <div className="mx-auto mb-10 max-w-2xl text-center md:mb-12">
+      {eyebrow && <p className={light ? "mb-3 text-[0.72rem] font-semibold tracking-[0.22em] text-sandstone uppercase" : "eyebrow mb-3"}>{eyebrow}</p>}
+      <h2 className={light ? "font-serif text-title font-medium text-soft-white" : "heading-title"}>{title}</h2>
+      <span className={`mx-auto mt-4 block h-px w-14 ${light ? "bg-sandstone/60" : "bg-bronze"}`} aria-hidden />
+      {intro && <p className={`mt-4 text-[1.02rem] leading-relaxed ${light ? "text-soft-white/80" : "text-stone"}`}>{intro}</p>}
+    </div>
+  );
+}
+
 export function SectionHeader({ eyebrow, title, intro, action }: { eyebrow?: string; title: string; intro?: string; action?: { label: string; href: string } }) {
   return (
     <div className="mb-10 flex flex-col gap-4 md:mb-12 md:flex-row md:items-end md:justify-between">
@@ -300,17 +312,18 @@ const HIGHLIGHT_ICON: Record<HighlightIcon, LucideIcon> = {
 
 export function HighlightsSection({ content }: { content: HighlightsContent }) {
   if (content.items.length === 0) return null;
+  const cols = content.items.length >= 4 ? "lg:grid-cols-4" : content.items.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2";
   return (
-    <section aria-label="Why buy from us" className="border-y border-line bg-soft-white">
-      <ul className={`site-container grid grid-cols-1 gap-x-8 gap-y-6 py-8 sm:grid-cols-2 md:py-10 ${content.items.length >= 4 ? "lg:grid-cols-4" : content.items.length === 3 ? "lg:grid-cols-3" : ""}`}>
+    <section aria-label="Why buy from us" className="bg-sandstone/45">
+      <ul className={`site-container grid grid-cols-2 gap-y-8 py-10 md:py-12 ${cols}`}>
         {content.items.map((item, i) => {
           const Icon = HIGHLIGHT_ICON[item.icon] ?? Star;
           return (
-            <li key={i} className="flex items-start gap-4">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-parchment text-bronze-strong">
-                <Icon className="h-5 w-5" aria-hidden />
+            <li key={i} className={`flex flex-col items-center px-3 text-center sm:px-6 lg:flex-row lg:items-start lg:gap-4 lg:text-left ${i > 0 ? "lg:border-l lg:border-bronze/25" : ""}`}>
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-soft-white text-bronze-strong shadow-[0_2px_10px_rgb(0_0_0/0.06)] ring-1 ring-bronze/20">
+                <Icon className="h-6 w-6" strokeWidth={1.6} aria-hidden />
               </span>
-              <div className="min-w-0">
+              <div className="mt-3 min-w-0 lg:mt-1">
                 <p className="font-serif text-lg leading-snug text-charcoal">{item.title}</p>
                 {item.body && <p className="mt-1 text-sm leading-relaxed text-stone">{item.body}</p>}
               </div>
@@ -327,28 +340,60 @@ export function NewArrivalsSection({ content, products }: { content: NewArrivals
   if (products.length === 0) return null;
   return (
     <section className="site-container py-[var(--spacing-section)]">
-      <SectionHeader eyebrow="Just forged" title={content.heading} intro={content.intro} action={{ label: "See everything new", href: "/collections?sort=newest" }} />
+      <CenteredHeader eyebrow="Just forged" title={content.heading} intro={content.intro} />
       <ProductGrid products={products} />
+      <div className="mt-10 text-center">
+        <Link href="/collections?sort=newest" className="btn-outline">
+          View all new arrivals
+        </Link>
+      </div>
     </section>
   );
 }
 
 /* 9 ─ Customer testimonials ──────────────────────────────────────────── */
+function Stars({ rating, className }: { rating: number; className?: string }) {
+  return (
+    <span className={`inline-flex gap-0.5 ${className ?? ""}`} role="img" aria-label={`${rating} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star key={n} className={`h-4 w-4 ${n <= rating ? "fill-bronze text-bronze" : "fill-transparent text-bronze/35"}`} aria-hidden />
+      ))}
+    </span>
+  );
+}
+
 export function TestimonialsSection({ content }: { content: TestimonialsContent }) {
   if (content.items.length === 0) return null;
+  const ratings = content.items.map((t) => Math.min(5, Math.max(1, Math.round(t.rating ?? 5))));
+  const average = ratings.reduce((a, b) => a + b, 0) / ratings.length;
   return (
-    <section className="border-y border-line bg-soft-white">
+    <section className="bg-soft-white">
       <div className="site-container py-[var(--spacing-section)]">
-        <SectionHeader eyebrow="Reviews" title={content.heading} intro={content.intro} />
-        <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <CenteredHeader title={content.heading} intro={content.intro} />
+        <div className="-mt-4 mb-10 flex flex-col items-center gap-1 text-center md:-mt-6">
+          <span className="flex items-center gap-2">
+            <Stars rating={Math.round(average)} />
+            <span className="font-serif text-lg text-charcoal">{average.toFixed(1)}</span>
+          </span>
+          <span className="text-xs text-stone">
+            From {content.items.length} {content.items.length === 1 ? "review" : "reviews"} by our buyers
+          </span>
+        </div>
+        <ul className="flex flex-wrap justify-center gap-5">
           {content.items.map((t, i) => (
-            <li key={i}>
-              <figure className="flex h-full flex-col border border-line bg-parchment p-6 sm:p-8">
-                <Quote className="h-6 w-6 text-bronze" aria-hidden />
-                <blockquote className="mt-4 flex-1 font-serif text-lg leading-relaxed text-charcoal">{t.quote}</blockquote>
-                <figcaption className="mt-6 border-t border-line pt-4 text-sm">
-                  <span className="font-medium text-charcoal">{t.name}</span>
-                  {t.detail && <span className="block text-stone">{t.detail}</span>}
+            <li key={i} className="w-full md:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]">
+              <figure className="flex h-full flex-col rounded-sm border border-line bg-parchment p-6 shadow-[0_1px_0_rgb(0_0_0/0.02)] transition-shadow hover:shadow-[0_10px_30px_rgb(0_0_0/0.07)] sm:p-7">
+                <Quote className="h-7 w-7 fill-bronze/25 text-bronze" aria-hidden />
+                <blockquote className="mt-4 flex-1 text-[1.02rem] leading-relaxed text-iron">&ldquo;{t.quote}&rdquo;</blockquote>
+                <figcaption className="mt-6 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4 text-sm">
+                  <span className="min-w-0">
+                    <span className="block font-serif text-base text-charcoal">{t.name}</span>
+                    {t.detail && <span className="block truncate text-xs text-stone">{t.detail}</span>}
+                  </span>
+                  <span className="flex flex-col items-end gap-1.5">
+                    <Stars rating={ratings[i]!} />
+                    {t.verified && <span className="rounded-full bg-bronze/12 px-2 py-0.5 text-[0.65rem] font-semibold tracking-[0.12em] text-bronze-strong uppercase">Verified buyer</span>}
+                  </span>
                 </figcaption>
               </figure>
             </li>
@@ -362,24 +407,38 @@ export function TestimonialsSection({ content }: { content: TestimonialsContent 
 /* 10 ─ Promo banner ──────────────────────────────────────────────────── */
 export function CtaBannerSection({ content, media }: { content: CtaBannerContent; media: Media }) {
   const image = content.media_id ? media[content.media_id] : undefined;
+  const text = (
+    <div className={image ? "max-w-xl" : "mx-auto max-w-2xl text-center"}>
+      {content.eyebrow && (
+        <p className={`mb-4 flex items-center gap-3 text-[0.72rem] font-semibold tracking-[0.22em] text-sandstone uppercase ${image ? "" : "justify-center"}`}>
+          <span className="h-px w-8 bg-sandstone/60" aria-hidden />
+          {content.eyebrow}
+          {!image && <span className="h-px w-8 bg-sandstone/60" aria-hidden />}
+        </p>
+      )}
+      <h2 className="font-serif text-[clamp(2rem,1.5rem+2vw,3.25rem)] font-medium leading-[1.1] text-soft-white">{content.heading}</h2>
+      {content.body && <p className="mt-5 text-[1.05rem] leading-relaxed text-soft-white/80">{content.body}</p>}
+      <Link href={content.cta.href} className="btn mt-8 bg-parchment text-charcoal hover:bg-soft-white">
+        {content.cta.label}
+        <ArrowRight className="h-4 w-4" aria-hidden />
+      </Link>
+    </div>
+  );
   return (
     <section className="relative isolate overflow-hidden bg-charcoal text-soft-white">
-      {image && (
-        <>
-          <Image src={mediaUrl(image.path)} alt="" fill sizes="100vw" unoptimized={image.path.endsWith(".svg")} className="-z-10 object-cover" style={{ objectPosition: objectPosition(image) }} />
-          <div className="absolute inset-0 -z-10 bg-charcoal/75" aria-hidden />
-        </>
-      )}
-      <div className="site-container py-[var(--spacing-section)] text-center">
-        <div className="mx-auto max-w-2xl">
-          {content.eyebrow && <p className="mb-4 text-[0.72rem] font-semibold tracking-[0.22em] text-sandstone uppercase">{content.eyebrow}</p>}
-          <h2 className="font-serif text-title font-medium text-soft-white">{content.heading}</h2>
-          {content.body && <p className="mt-4 text-[1.05rem] leading-relaxed text-soft-white/85">{content.body}</p>}
-          <Link href={content.cta.href} className="btn mt-8 bg-parchment text-charcoal hover:bg-soft-white">
-            {content.cta.label}
-          </Link>
+      {/* Soft light from the top corner, so the band reads as a feature rather than a flat block. */}
+      <div className="pointer-events-none absolute -top-40 -left-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-sandstone/10 blur-3xl" aria-hidden />
+      {image ? (
+        <div className="site-container grid items-center gap-10 py-[var(--spacing-section)] lg:grid-cols-2 lg:gap-16">
+          {text}
+          <div className="relative">
+            <span className="absolute -inset-3 -z-10 hidden border border-sandstone/30 lg:block" aria-hidden />
+            <ForgedImage image={image} ratio="4/3" sizes="(min-width: 1024px) 45vw, 100vw" />
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="site-container py-[var(--spacing-section)]">{text}</div>
+      )}
     </section>
   );
 }

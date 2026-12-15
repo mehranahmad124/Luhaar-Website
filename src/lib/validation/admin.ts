@@ -203,7 +203,18 @@ export const homepageContentSchemas = {
   testimonials: z.object({
     heading: z.string().trim().min(1).max(90),
     intro: z.string().trim().max(300),
-    items: z.array(z.object({ quote: z.string().trim().min(1).max(400), name: z.string().trim().min(1).max(60), detail: z.string().trim().max(60) })).min(1).max(6),
+    items: z
+      .array(
+        z.object({
+          quote: z.string().trim().min(1).max(400),
+          name: z.string().trim().min(1).max(60),
+          detail: z.string().trim().max(60),
+          rating: z.coerce.number().int().min(1).max(5).default(5),
+          verified: z.boolean().default(false),
+        }),
+      )
+      .min(1)
+      .max(6),
   }),
   cta_banner: z.object({ eyebrow: z.string().trim().max(40), heading: z.string().trim().min(1).max(120), body: z.string().trim().max(400), cta, media_id: optionalUuid }),
 } as const;

@@ -2,11 +2,12 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, Eye, LayoutTemplate, Loader2, Monitor, Plus, Smartphone, X } from "lucide-react";
+import { ChevronDown, Eye, Loader2, Monitor, Plus, Smartphone, X } from "lucide-react";
 import { publishHomepage, saveHomepageDraft } from "@/lib/admin/actions/content";
 import type { CategoryOption } from "@/lib/admin/queries";
 import { HIGHLIGHT_ICONS, HOMEPAGE_SECTION_LABELS, type CtaLink, type HighlightIcon, type HomepageSection } from "@/lib/types";
-import { applyLayoutTemplate, LAYOUT_TEMPLATES, matchingLayoutTemplate, missingSectionTypes } from "@/lib/homepage-layouts";
+import { applyLayoutTemplate, matchingLayoutTemplate, missingSectionTypes, SECTION_DESCRIPTIONS } from "@/lib/homepage-layouts";
+import { LayoutPicker, SectionSketch } from "@/components/admin/layout-picker";
 import { cn } from "@/lib/utils";
 import { Badge, Card, Field, Notice } from "@/components/admin/ui";
 import { SortableList, useUnsavedChanges } from "@/components/admin/client-ui";
@@ -61,7 +62,7 @@ export function HomepageEditor({
 
   return (
     <div className="space-y-6">
-      <Card title="Layout template" description="Pick a starting layout: it sets which sections show and their order. Your text and images are kept, so you can switch back at any time. Fine-tune below, then save or publish.">
+      <Card title="Homepage layout" description="Choose a ready-made design for your homepage. Click a layout to see its sections, then apply it. Your text and images are kept, so you can switch back at any time. Fine-tune the sections below, then save the draft or publish.">
         {missing.length > 0 && (
           <Notice tone="warning">
             {missing.map((t) => HOMEPAGE_SECTION_LABELS[t]).join(", ")} {missing.length === 1 ? "is" : "are"} not set up in your database yet. Run the migration
@@ -69,43 +70,18 @@ export function HomepageEditor({
             in the Supabase SQL Editor to use {missing.length === 1 ? "it" : "them"}; templates skip missing sections until then.
           </Notice>
         )}
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {LAYOUT_TEMPLATES.map((t) => {
-            const active = currentLayout?.id === t.id;
-            return (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  disabled={!canWrite}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setSections((list) => applyLayoutTemplate(list, t));
-                    setDirty(true);
-                    toast.success(`"${t.name}" layout applied — save or publish to keep it`);
-                  }}
-                  className={cn(
-                    "flex h-full w-full flex-col gap-2 rounded-md border p-3 text-left transition-colors hover:border-admin-accent disabled:cursor-not-allowed",
-                    active ? "border-admin-accent bg-admin-hover" : "border-admin-border",
-                  )}
-                >
-                  <span className="flex items-center gap-2 font-medium">
-                    <LayoutTemplate className="h-4 w-4 text-admin-muted" aria-hidden />
-                    {t.name}
-                    {active && <Check className="ml-auto h-4 w-4 text-emerald-600" aria-label="Current layout" />}
-                  </span>
-                  <span className="text-xs text-admin-muted">{t.description}</span>
-                  <span className="mt-auto flex flex-wrap gap-1 pt-1" aria-label="Sections, top to bottom">
-                    {t.sections.map((type) => (
-                      <span key={type} className={cn("rounded bg-admin-hover px-1.5 py-0.5 text-[0.68rem]", missing.includes(type) && "line-through opacity-60")}>
-                        {HOMEPAGE_SECTION_LABELS[type]}
-                      </span>
-                    ))}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="mt-3">
+          <LayoutPicker
+            current={currentLayout}
+            missing={missing}
+            disabled={!canWrite}
+            onApply={(t) => {
+              setSections((list) => applyLayoutTemplate(list, t));
+              setDirty(true);
+              toast.success(`"${t.name}" layout applied — save the draft or publish to keep it`);
+            }}
+          />
+        </div>
         {!currentLayout && <p className="mt-3 text-xs text-admin-muted">Current layout: custom (your own order and sections).</p>}
       </Card>
 
@@ -122,8 +98,12 @@ export function HomepageEditor({
             <div>
               <div className="flex items-center gap-3">
                 <button type="button" className="flex flex-1 items-center gap-2 text-left font-medium" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
-                  <ChevronDown className={cn("h-4 w-4 transition-transform", open === s.id && "rotate-180")} aria-hidden />
-                  {HOMEPAGE_SECTION_LABELS[s.type]}
+                  <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", open === s.id && "rotate-180")} aria-hidden />
+                  <SectionSketch type={s.type} className={cn("w-16 shrink-0 rounded-sm border border-admin-border", !s.is_enabled && "opacity-40")} />
+                  <span className="min-w-0">
+                    <span className="block">{HOMEPAGE_SECTION_LABELS[s.type]}</span>
+                    <span className="block text-xs font-normal text-admin-muted">{SECTION_DESCRIPTIONS[s.type]}</span>
+                  </span>
                 </button>
                 {!s.is_enabled && <Badge>hidden</Badge>}
                 <label className="flex items-center gap-1.5 text-xs">
@@ -375,7 +355,22 @@ export function HomepageEditor({
                   <Text label={`Review ${i + 1}`} max={400} rows={3} value={item.quote} onChange={(v) => set({ quote: v })} />
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Text label="Name" max={60} value={item.name} onChange={(v) => set({ name: v })} />
-                    <Text label="Company or location (optional)" max={60} value={item.detail} onChange={(v) => set({ detail: v })} />
+                    <Text label="Company, location or product (optional)" max={60} value={item.detail} onChange={(v) => set({ detail: v })} />
+                  </div>
+                  <div className="flex flex-wrap items-end gap-4">
+                    <Field label="Star rating" htmlFor={`ts-rating-${s.id}-${i}`}>
+                      <select id={`ts-rating-${s.id}-${i}`} className="admin-input w-36" value={item.rating ?? 5} onChange={(e) => set({ rating: Number(e.target.value) })}>
+                        {[5, 4, 3, 2, 1].map((n) => (
+                          <option key={n} value={n}>
+                            {"★".repeat(n)} ({n})
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <label className="flex min-h-9 items-center gap-2 text-sm">
+                      <input type="checkbox" checked={Boolean(item.verified)} onChange={(e) => set({ verified: e.target.checked })} />
+                      Show a &ldquo;Verified buyer&rdquo; tag
+                    </label>
                   </div>
                   {s.content.items.length > 1 && (
                     <button type="button" className="admin-btn-ghost h-8 text-red-600" onClick={() => update(s.id, { items: s.content.items.filter((_, j) => j !== i) })}>
@@ -386,7 +381,7 @@ export function HomepageEditor({
               );
             })}
             {s.content.items.length < 6 && (
-              <button type="button" className="admin-btn-secondary" onClick={() => update(s.id, { items: [...s.content.items, { quote: "", name: "", detail: "" }] })}>
+              <button type="button" className="admin-btn-secondary" onClick={() => update(s.id, { items: [...s.content.items, { quote: "", name: "", detail: "", rating: 5, verified: false }] })}>
                 <Plus className="h-4 w-4" aria-hidden /> Add review
               </button>
             )}

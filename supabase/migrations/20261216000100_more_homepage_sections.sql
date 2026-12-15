@@ -16,7 +16,7 @@ insert into public.homepage_sections (type, position, is_enabled, content) value
     jsonb_build_object('icon', 'handshake', 'title', 'Wholesale welcome', 'body', 'Pricing for retailers and distributors.')))),
   ('new_arrivals', 80, false, jsonb_build_object('heading', 'New Arrivals', 'intro', 'The latest pieces from the forge.', 'limit', 4)),
   ('testimonials', 90, false, jsonb_build_object('heading', 'What Our Buyers Say', 'intro', '', 'items', jsonb_build_array(
-    jsonb_build_object('quote', 'Replace this with a real review from one of your customers.', 'name', 'Customer name', 'detail', 'City, Country')))),
+    jsonb_build_object('quote', 'Replace this with a real review from one of your customers.', 'name', 'Customer name', 'detail', 'City, Country', 'rating', 5, 'verified', false)))),
   ('cta_banner', 100, false, jsonb_build_object(
     'eyebrow', 'Made to order',
     'heading', 'Have a piece in mind?',

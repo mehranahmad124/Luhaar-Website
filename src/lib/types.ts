@@ -294,7 +294,8 @@ export interface NewArrivalsContent {
 export interface TestimonialsContent {
   heading: string;
   intro: string;
-  items: { quote: string; name: string; detail: string }[];
+  /** rating: 1–5 stars (older content without it shows 5). verified: shows a "Verified buyer" tag. */
+  items: { quote: string; name: string; detail: string; rating?: number; verified?: boolean }[];
 }
 export interface CtaBannerContent {
   eyebrow: string;
