@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { AlertTriangle, Eye, ImagePlus, Loader2, Trash2, X } from "lucide-react";
-import { saveProduct, trashProducts } from "@/lib/admin/actions/products";
+import { saveProduct, suggestProductCodes, trashProducts } from "@/lib/admin/actions/products";
 import { updateMediaAlt, type MediaAsset } from "@/lib/admin/actions/media";
 import type { CategoryOption, SpecDefinition } from "@/lib/admin/queries";
 import { slugify } from "@/lib/utils";
@@ -180,6 +180,32 @@ export function ProductEditor({
   const [beforeFill, setBeforeFill] = useState<FormValues | null>(null);
   const [aiAlt, setAiAlt] = useState("");
 
+  const [codesBusy, setCodesBusy] = useState(false);
+  /** Fills the reference (when empty, or always when forced) and a free URL slug (when not typed by hand). */
+  const fillCodes = async (opts: { name: string; categoryId: string; force?: boolean }) => {
+    const wantSku = opts.force || !getValues("sku").trim();
+    const wantSlug = !slugTouched && Boolean(opts.name.trim());
+    if (!wantSku && !wantSlug) return [] as string[];
+    setCodesBusy(true);
+    const r = await suggestProductCodes({
+      name: opts.name || "product",
+      categoryName: categories.find((c) => c.id === opts.categoryId)?.name ?? null,
+      productId: product?.id ?? null,
+    });
+    setCodesBusy(false);
+    if (!r.ok || !r.data) {
+      toast.error((!r.ok && r.error) || "Could not make a product reference. Type one in.");
+      return [] as string[];
+    }
+    const done: string[] = [];
+    if (wantSku) {
+      setValue("sku", r.data.sku, { shouldDirty: true, shouldValidate: true });
+      done.push(`reference ${r.data.sku}`);
+    }
+    if (wantSlug) setValue("slug", r.data.slug, { shouldDirty: true, shouldValidate: true });
+    return done;
+  };
+
   const applyAnswer = (a: ChatgptAnswer) => {
     const prev = getValues();
     setBeforeFill(prev);
@@ -227,6 +253,10 @@ export function ProductEditor({
       }
     }
     toast.success(`Filled from ChatGPT: ${filled.join(", ")}. Check everything, then save.`);
+    // Required fields ChatGPT cannot know: a free reference and URL, so the product can be saved as a draft at once.
+    void fillCodes({ name: getValues("name"), categoryId: getValues("primary_category_id") }).then((done) => {
+      if (done.length) toast.info(`Added ${done.join(" and ")}. You can change it before saving.`);
+    });
     if (skipped.length) toast.info(`Not filled (no matching field or unclear value): ${skipped.join(", ")}.`);
   };
 
@@ -313,7 +343,20 @@ export function ProductEditor({
               />
             </Field>
             <Field label="Product reference / SKU *" htmlFor="sku" error={errors.sku?.message} help="Unique code shown to customers, e.g. CV-BR-014">
-              <input id="sku" className="admin-input font-mono uppercase" aria-invalid={!!errors.sku} {...register("sku", { required: "Reference is required" })} />
+              <div className="flex gap-2">
+                <input id="sku" className="admin-input font-mono uppercase" aria-invalid={!!errors.sku} {...register("sku", { required: "Reference is required" })} />
+                {!readOnly && (
+                  <button
+                    type="button"
+                    className="admin-btn-secondary shrink-0"
+                    disabled={codesBusy}
+                    onClick={() => void fillCodes({ name: getValues("name"), categoryId: getValues("primary_category_id"), force: true })}
+                    title="Make the next free reference for this category, e.g. CV-BR-015"
+                  >
+                    {codesBusy ? "…" : "Generate"}
+                  </button>
+                )}
+              </div>
             </Field>
             <Field label="URL slug *" htmlFor="slug" error={errors.slug?.message} help={`/products/${values.slug || "…"}${product && status === "published" ? " · changing it creates a redirect from the old URL" : ""}`}>
               <input id="slug" className="admin-input font-mono" aria-invalid={!!errors.slug} {...register("slug", { required: "Slug is required", onChange: () => setSlugTouched(true) })} />

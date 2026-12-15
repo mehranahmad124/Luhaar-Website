@@ -7,6 +7,8 @@ import { createSlugRedirect } from "@/lib/admin/redirects";
 import type { StaffSession } from "@/lib/auth/session";
 import { TAGS } from "@/lib/cache-tags";
 import { slugify } from "@/lib/utils";
+import { categoryCode, nextSku, uniqueSlug } from "@/lib/product-codes";
+import { createServiceClient } from "@/lib/supabase/server";
 import { productSchema, type ProductData } from "@/lib/validation/admin";
 
 const id = z.string().uuid();
@@ -443,5 +445,32 @@ export async function deleteSpecDefinition(defId: string): Promise<ActionResult>
     if (error) dbError(error, "Deleting field");
     await audit(session, "spec_field.delete", "specification_definition", defId);
     return { ok: true, message: "Field deleted" };
+  });
+}
+
+/**
+ * A free product reference (CV-<category code>-<number>) and URL slug for a new product,
+ * so the ChatGPT helper can fill every required field. Trashed products count as taken:
+ * the database keeps their codes unique too.
+ */
+export async function suggestProductCodes(input: { name: string; categoryName?: string | null; productId?: string | null }): Promise<ActionResult<{ sku: string; slug: string }>> {
+  return runAction("products.write", async () => {
+    const name = z.string().trim().max(160).parse(input.name);
+    const code = categoryCode(input.categoryName);
+    const base = slugify(name) || "product";
+    const db = createServiceClient();
+    const [skus, slugs] = await Promise.all([
+      db.from("products").select("sku").ilike("sku", `CV-${code}-%`),
+      db.from("products").select("id, slug").like("slug", `${base}%`),
+    ]);
+    if (skus.error) dbError(skus.error, "Checking product references");
+    if (slugs.error) dbError(slugs.error, "Checking product URLs");
+    return {
+      ok: true,
+      data: {
+        sku: nextSku(code, (skus.data ?? []).map((r) => r.sku as string)),
+        slug: uniqueSlug(name, (slugs.data ?? []).filter((r) => r.id !== input.productId).map((r) => r.slug as string)),
+      },
+    };
   });
 }
