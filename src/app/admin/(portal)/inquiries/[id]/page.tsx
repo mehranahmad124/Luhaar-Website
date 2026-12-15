@@ -29,7 +29,7 @@ export default async function InquiryPage({ params }: { params: Promise<{ id: st
   const productSlug = (inq.product as { slug: string } | null)?.slug;
   const rows: [string, React.ReactNode][] = [
     ["Name", inq.full_name],
-    ["Email", <a key="e" href={`mailto:${inq.email}?subject=${encodeURIComponent(`Re: your inquiry ${inq.reference}`)}`} className="text-blue-600 underline dark:text-blue-400">{inq.email}</a>],
+    ["Email", <a key="e" href={`mailto:${inq.email}?subject=${encodeURIComponent(`Re: your inquiry ${inq.reference}`)}`} className="text-admin-brand underline">{inq.email}</a>],
     ["Company", inq.company || "—"],
     ["Country", inq.country],
     ["Phone / WhatsApp", inq.phone || "—"],

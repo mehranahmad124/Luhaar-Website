@@ -20,16 +20,6 @@
   --color-forge: #17110c;           /* warm near-black that matches the brand banner artwork */
   --color-ember: #d6a76b;           /* warm bronze highlight for text and buttons on forge (≥ 8:1) */
 
-  /* Admin palette (neutral, functional) */
-  --color-admin-bg: var(--admin-bg);
-  --color-admin-panel: var(--admin-panel);
-  --color-admin-border: var(--admin-border);
-  --color-admin-text: var(--admin-text);
-  --color-admin-muted: var(--admin-muted);
-  --color-admin-accent: var(--admin-accent);
-  --color-admin-accent-fg: var(--admin-accent-fg);
-  --color-admin-hover: var(--admin-hover);
-
   /* Typography */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: var(--font-heading), "Cormorant Garamond", Georgia, "Times New Roman", serif;
@@ -51,28 +41,66 @@
   --ease-forge: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+/* Admin palette: "inline" so the utilities read the variables on the admin area itself (live theme colours and dark mode). */
+@theme inline {
+  --color-admin-bg: var(--admin-bg);
+  --color-admin-panel: var(--admin-panel);
+  --color-admin-border: var(--admin-border);
+  --color-admin-text: var(--admin-text);
+  --color-admin-muted: var(--admin-muted);
+  --color-admin-accent: var(--admin-accent);
+  --color-admin-accent-fg: var(--admin-accent-fg);
+  --color-admin-hover: var(--admin-hover);
+  --color-admin-brand: var(--admin-brand);
+  --color-admin-side: var(--admin-side);
+  --color-admin-side-fg: var(--admin-side-fg);
+  --color-admin-side-muted: var(--admin-side-muted);
+  --color-admin-side-hover: var(--admin-side-hover);
+  --color-admin-side-active: var(--admin-side-active);
+  --color-admin-side-mark: var(--admin-side-mark);
+  --color-admin-side-border: var(--admin-side-border);
+}
+
 :root {
   --font-heading: var(--font-cormorant);
-  --admin-bg: #f6f7f9;
-  --admin-panel: #ffffff;
-  --admin-border: #e3e5ea;
-  --admin-text: #16181d;
-  --admin-muted: #5d6470;
-  --admin-accent: #1f2937;
-  --admin-accent-fg: #ffffff;
-  --admin-hover: #f0f1f4;
+  /* Admin portal (light): the Forge website colours. Replaced by the live colour theme at runtime. */
+  --admin-bg: #f5f1e8;
+  --admin-panel: #fcfaf6;
+  --admin-border: #e4ddd0;
+  --admin-text: #20221f;
+  --admin-muted: #565650;
+  --admin-accent: #353733;
+  --admin-accent-fg: #fcfaf6;
+  --admin-hover: #ece6dc;
+  --admin-brand: #7a5c3b;
+  --admin-side: #353733;
+  --admin-side-fg: #fcfaf6;
+  --admin-side-muted: #ddd3c1;
+  --admin-side-hover: #42443f;
+  --admin-side-active: #4f504b;
+  --admin-side-mark: #94734d;
+  --admin-side-border: #4a4b47;
   --chart-1: #257de0;
 }
 
 .dark {
-  --admin-bg: #0f1115;
-  --admin-panel: #171a20;
-  --admin-border: #2a2f38;
-  --admin-text: #e8eaee;
-  --admin-muted: #9aa2ae;
-  --admin-accent: #e8eaee;
-  --admin-accent-fg: #0f1115;
-  --admin-hover: #1f232b;
+  /* Admin portal (dark): the website's forge night palette. */
+  --admin-bg: #17110c;
+  --admin-panel: #211a14;
+  --admin-border: #3a3027;
+  --admin-text: #f1eadc;
+  --admin-muted: #b8ab95;
+  --admin-accent: #d6a76b;
+  --admin-accent-fg: #17110c;
+  --admin-hover: #2c231b;
+  --admin-brand: #d6a76b;
+  --admin-side: #110c08;
+  --admin-side-fg: #f1eadc;
+  --admin-side-muted: #b8ab95;
+  --admin-side-hover: #1f1812;
+  --admin-side-active: #2c231b;
+  --admin-side-mark: #d6a76b;
+  --admin-side-border: #2a211a;
   --chart-1: #338ced;
 }
 
@@ -89,7 +117,7 @@
     outline-offset: 2px;
   }
   .admin-root :focus-visible {
-    outline-color: #2563eb;
+    outline-color: var(--admin-brand);
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -180,13 +208,13 @@
 
   /* Admin */
   .admin-card {
-    @apply rounded-lg border border-admin-border bg-admin-panel;
+    @apply rounded-lg border border-admin-border bg-admin-panel shadow-[0_1px_2px_rgb(32_34_31/0.04)];
   }
   .admin-input {
-    @apply block h-9 w-full rounded-md border border-admin-border bg-admin-panel px-3 text-sm text-admin-text placeholder:text-admin-muted focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 aria-[invalid=true]:border-red-500;
+    @apply block h-9 w-full rounded-md border border-admin-border bg-admin-panel px-3 text-sm text-admin-text placeholder:text-admin-muted focus:border-admin-brand focus:outline-none focus:ring-2 focus:ring-admin-brand/20 aria-[invalid=true]:border-red-500;
   }
   .admin-textarea {
-    @apply block w-full rounded-md border border-admin-border bg-admin-panel px-3 py-2 text-sm text-admin-text placeholder:text-admin-muted focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20;
+    @apply block w-full rounded-md border border-admin-border bg-admin-panel px-3 py-2 text-sm text-admin-text placeholder:text-admin-muted focus:border-admin-brand focus:outline-none focus:ring-2 focus:ring-admin-brand/20;
   }
   .admin-label {
     @apply mb-1 block text-[0.8rem] font-medium text-admin-text;

@@ -96,7 +96,7 @@ export function MenuEditor({ menuKey, title, initial, canWrite }: { menuKey: "ma
                     </div>
                   )}
                   {menuKey === "main" && canWrite && (
-                    <button type="button" className="ml-6 text-xs text-blue-600 hover:underline dark:text-blue-400" onClick={() => add(t.key)}>
+                    <button type="button" className="ml-6 text-xs text-admin-brand hover:underline" onClick={() => add(t.key)}>
                       + Add dropdown link
                     </button>
                   )}

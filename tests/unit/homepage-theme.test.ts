@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, derivedThemeVars, matchingPreset, THEME_PRESETS } from "@/lib/theme";
+import { adminThemeVars, contrast, derivedThemeVars, matchingPreset, THEME_PRESETS } from "@/lib/theme";
 import { applyLayoutTemplate, LAYOUT_TEMPLATES, matchingLayoutTemplate, missingSectionTypes, NEW_SECTION_DEFAULTS } from "@/lib/homepage-layouts";
 import { homepageContentSchemas, preferenceSettingsSchema } from "@/lib/validation/admin";
 import { cleanDesigns, designFor, DESIGN_GROUPS } from "@/lib/homepage-designs";
@@ -110,5 +110,23 @@ describe("section designs (Admin → Layout)", () => {
   it("offers 26 colour themes with Forge first", () => {
     expect(THEME_PRESETS).toHaveLength(26);
     expect(THEME_PRESETS[0]!.id).toBe("forge");
+  });
+});
+
+describe("admin portal colours follow the website theme", () => {
+  for (const t of THEME_PRESETS) {
+    it(`${t.name}: admin text and buttons stay readable`, () => {
+      const v = adminThemeVars(t.colors);
+      expect(contrast(v["--admin-text"]!, v["--admin-bg"]!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(v["--admin-muted"]!, v["--admin-panel"]!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(v["--admin-muted"]!, v["--admin-bg"]!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(v["--admin-accent-fg"]!, v["--admin-accent"]!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(v["--admin-brand"]!, v["--admin-bg"]!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(v["--admin-side-fg"]!, v["--admin-side-active"]!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(v["--admin-side-muted"]!, v["--admin-side"]!)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it("ignores colours that are not valid hex", () => {
+    expect(adminThemeVars({ ...THEME_PRESETS[0]!.colors, iron: "red;}" })).toEqual({});
   });
 });

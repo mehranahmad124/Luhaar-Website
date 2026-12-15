@@ -85,7 +85,7 @@ export function InquiryTable({ rows, canWrite, canDelete }: { rows: InquiryRow[]
                 )}
                 <td>
                   <Link href={`/admin/inquiries/${r.id}`} className="hover:underline">
-                    {!r.isRead && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-blue-600" aria-label="Unread" />}
+                    {!r.isRead && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-admin-brand" aria-label="Unread" />}
                     {r.name}
                   </Link>
                   <p className="text-xs font-normal text-admin-muted">

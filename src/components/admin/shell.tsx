@@ -84,14 +84,16 @@ export function AdminShell({ nav, user, children }: { nav: ShellNavItem[]; user:
               aria-current={active ? "page" : undefined}
               title={compact ? item.label : undefined}
               className={cn(
-                "flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors",
-                active ? "bg-admin-hover font-medium text-admin-text" : "text-admin-muted hover:bg-admin-hover hover:text-admin-text",
+                "relative flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors",
+                active
+                  ? "bg-admin-side-active font-medium text-admin-side-fg before:absolute before:inset-y-1.5 before:-left-2 before:w-[3px] before:rounded-r before:bg-admin-side-mark"
+                  : "text-admin-side-muted hover:bg-admin-side-hover hover:text-admin-side-fg",
                 compact && "justify-center px-0",
               )}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden />
               {!compact && <span className="flex-1 truncate">{item.label}</span>}
-              {!compact && item.badge ? <span className="rounded-full bg-blue-600 px-1.5 text-[0.68rem] font-semibold text-white">{item.badge}</span> : null}
+              {!compact && item.badge ? <span className="rounded-full bg-admin-side-mark px-1.5 text-[0.68rem] font-semibold text-admin-side">{item.badge}</span> : null}
               {compact && <span className="sr-only">{item.label}</span>}
             </Link>
           </li>
@@ -106,17 +108,18 @@ export function AdminShell({ nav, user, children }: { nav: ShellNavItem[]; user:
         Skip to content
       </a>
       {/* Desktop sidebar */}
-      <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-admin-border bg-admin-panel transition-[width] duration-200 lg:flex", collapsed ? "w-16" : "w-60")}>
-        <div className={cn("flex h-14 items-center border-b border-admin-border px-4", collapsed && "justify-center px-0")}>
-          <Link href="/admin" className="font-serif text-lg font-semibold whitespace-nowrap">
-            {collapsed ? "CV" : "Craftvik"}
+      <aside className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col bg-admin-side text-admin-side-fg transition-[width] duration-200 lg:flex", collapsed ? "w-16" : "w-60")}>
+        <div className={cn("flex h-16 items-center border-b border-admin-side-border px-4", collapsed && "justify-center px-0")}>
+          <Link href="/admin" className="flex flex-col leading-none whitespace-nowrap">
+            <span className="font-serif text-2xl font-semibold tracking-wide">{collapsed ? "C" : "Craftvik"}</span>
+            {!collapsed && <span className="mt-1 text-[0.6rem] font-semibold tracking-[0.28em] text-admin-side-muted uppercase">Admin portal</span>}
           </Link>
         </div>
         <nav aria-label="Admin" className="flex-1 overflow-y-auto p-2">
           {navList(collapsed)}
         </nav>
-        <div className="border-t border-admin-border p-2">
-          <button type="button" onClick={toggleCollapsed} className="admin-btn-ghost w-full justify-start text-admin-muted" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+        <div className="border-t border-admin-side-border p-2">
+          <button type="button" onClick={toggleCollapsed} className="admin-btn w-full justify-start text-admin-side-muted hover:bg-admin-side-hover hover:text-admin-side-fg" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
             {collapsed ? <ChevronsRight className="mx-auto h-4 w-4" aria-hidden /> : <><ChevronsLeft className="h-4 w-4" aria-hidden /> Collapse</>}
           </button>
         </div>
@@ -126,10 +129,13 @@ export function AdminShell({ nav, user, children }: { nav: ShellNavItem[]; user:
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin navigation">
           <button type="button" className="absolute inset-0 bg-black/40" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-admin-panel shadow-xl">
-            <div className="flex h-14 items-center justify-between border-b border-admin-border px-4">
-              <span className="font-serif text-lg font-semibold">Craftvik</span>
-              <button type="button" onClick={() => setMobileOpen(false)} className="admin-btn-ghost px-2" aria-label="Close navigation">
+          <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-admin-side text-admin-side-fg shadow-xl">
+            <div className="flex h-16 items-center justify-between border-b border-admin-side-border px-4">
+              <span className="flex flex-col leading-none">
+                <span className="font-serif text-2xl font-semibold tracking-wide">Craftvik</span>
+                <span className="mt-1 text-[0.6rem] font-semibold tracking-[0.28em] text-admin-side-muted uppercase">Admin portal</span>
+              </span>
+              <button type="button" onClick={() => setMobileOpen(false)} className="admin-btn px-2 text-admin-side-fg hover:bg-admin-side-hover" aria-label="Close navigation">
                 <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
@@ -141,7 +147,7 @@ export function AdminShell({ nav, user, children }: { nav: ShellNavItem[]; user:
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-admin-border bg-admin-panel/95 px-4 backdrop-blur">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-admin-border bg-admin-panel/95 px-4 backdrop-blur sm:px-6">
           <button type="button" className="admin-btn-ghost px-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
             <Menu className="h-4 w-4" aria-hidden />
           </button>

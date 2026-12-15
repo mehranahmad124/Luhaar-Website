@@ -193,7 +193,7 @@ export function SortableList<T>({
             className={cn(
               "flex items-center gap-2 rounded-md border border-admin-border bg-admin-panel p-2",
               dragIndex === i && "opacity-50",
-              overIndex === i && dragIndex !== i && "border-blue-500",
+              overIndex === i && dragIndex !== i && "border-admin-brand",
             )}
           >
             <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-admin-muted" aria-hidden />

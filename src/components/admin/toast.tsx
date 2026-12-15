@@ -48,7 +48,7 @@ export function Toaster() {
         >
           {t.kind === "success" && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />}
           {t.kind === "error" && <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden />}
-          {t.kind === "info" && <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden />}
+          {t.kind === "info" && <Info className="mt-0.5 h-4 w-4 shrink-0 text-admin-brand" aria-hidden />}
           <p className="flex-1">{t.message}</p>
           <button type="button" aria-label="Dismiss" className="text-admin-muted hover:text-admin-text" onClick={() => setItems((l) => l.filter((x) => x.id !== t.id))}>
             <X className="h-4 w-4" aria-hidden />

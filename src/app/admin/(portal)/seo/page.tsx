@@ -58,14 +58,14 @@ export default async function SeoPage() {
             <ul className="space-y-2 text-sm">
               <li>
                 Sitemap:{" "}
-                <a href="/sitemap.xml" target="_blank" className="font-mono text-blue-600 underline dark:text-blue-400">
+                <a href="/sitemap.xml" target="_blank" className="font-mono text-admin-brand underline">
                   {absoluteUrl("/sitemap.xml")}
                 </a>{" "}
                 — updates automatically when content is published.
               </li>
               <li>
                 Robots:{" "}
-                <a href="/robots.txt" target="_blank" className="font-mono text-blue-600 underline dark:text-blue-400">
+                <a href="/robots.txt" target="_blank" className="font-mono text-admin-brand underline">
                   {absoluteUrl("/robots.txt")}
                 </a>{" "}
                 — the admin area and search results are excluded.

@@ -52,8 +52,11 @@ function ThemePreview({ t }: { t: ThemePreset }) {
 /** Admin → Color theme: ready-made colour themes, with the live one marked. */
 export function ThemeGallery({ branding, canWrite }: { branding: BrandingSettings; canWrite: boolean }) {
   const live = matchingPreset(branding.colors);
-  const liveId = live && live.heading_font === branding.heading_font ? live.id : null;
-  const [selected, setSelected] = useState<string>(liveId ?? THEME_PRESETS[0]!.id);
+  const savedLiveId = live && live.heading_font === branding.heading_font ? live.id : null;
+  // Updated straight away after applying, before the page reloads its data.
+  const [applied, setApplied] = useState<string | null>(null);
+  const liveId = applied ?? savedLiveId;
+  const [selected, setSelected] = useState<string>(savedLiveId ?? THEME_PRESETS[0]!.id);
   const [pending, start] = useTransition();
   const router = useRouter();
   const chosen = THEME_PRESETS.find((t) => t.id === selected)!;
@@ -62,7 +65,10 @@ export function ThemeGallery({ branding, canWrite }: { branding: BrandingSetting
     start(async () => {
       const r = await saveColorTheme(selected);
       toast.result(r);
-      if (r.ok) router.refresh();
+      if (r.ok) {
+        setApplied(selected);
+        router.refresh();
+      }
     });
 
   return (
@@ -82,7 +88,7 @@ export function ThemeGallery({ branding, canWrite }: { branding: BrandingSetting
               key={t.id}
               className={cn(
                 "relative flex cursor-pointer flex-col gap-3 rounded-2xl border bg-admin-panel p-4 transition-all duration-200",
-                active ? "border-amber-600 shadow-lg ring-2 ring-amber-600/80" : "border-admin-border hover:-translate-y-0.5 hover:shadow-md",
+                active ? "border-admin-brand shadow-lg ring-2 ring-admin-brand/80" : "border-admin-border hover:-translate-y-0.5 hover:shadow-md",
               )}
             >
               <input type="radio" className="sr-only" name="color-theme" value={t.id} checked={active} disabled={!canWrite} onChange={() => setSelected(t.id)} />
@@ -95,7 +101,7 @@ export function ThemeGallery({ branding, canWrite }: { branding: BrandingSetting
                   </p>
                   <p className="mt-0.5 text-xs text-admin-muted">{t.description}</p>
                 </div>
-                <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-full border", active ? "border-amber-600 bg-amber-600 text-white" : "border-admin-border")} aria-hidden>
+                <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-full border", active ? "border-admin-brand bg-admin-brand text-admin-panel" : "border-admin-border")} aria-hidden>
                   {active && <Check className="h-3 w-3" strokeWidth={3} />}
                 </span>
               </div>
@@ -115,7 +121,7 @@ export function ThemeGallery({ branding, canWrite }: { branding: BrandingSetting
                   &ldquo;{chosen.name.replace(" (default)", "")}&rdquo; is live
                 </span>
               ) : (
-                <span className="font-medium text-amber-700 dark:text-amber-400">Selected: {chosen.name.replace(" (default)", "")} — not live yet</span>
+                <span className="font-medium text-admin-brand">Selected: {chosen.name.replace(" (default)", "")} — not live yet</span>
               )}
             </p>
             <Link href="/admin/settings" className="admin-btn-ghost">

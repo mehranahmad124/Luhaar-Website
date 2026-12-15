@@ -261,3 +261,31 @@ export function derivedThemeVars(colors: BrandColors): Record<string, string> {
     "--color-field-border": reach(mix(sandstone, charcoal, 0.3), charcoal, parchment, 3),
   };
 }
+
+/**
+ * Admin portal colours in light mode, taken from the website's colour theme so the portal
+ * looks like the website: parchment page, white panels, iron buttons, bronze highlights and a
+ * dark iron sidebar. Text colours are pushed until they pass WCAG AA on their background.
+ */
+export function adminThemeVars(colors: BrandColors): Record<string, string> {
+  if (!(Object.values(colors) as string[]).every((c) => HEX.test(c))) return {};
+  const { parchment, sandstone, bronze, iron, charcoal, white } = colors;
+  return {
+    "--admin-bg": parchment,
+    "--admin-panel": white,
+    "--admin-border": mix(sandstone, white, 0.25),
+    "--admin-text": charcoal,
+    "--admin-muted": reach(mix(charcoal, parchment, 0.45), charcoal, white, 5.5),
+    "--admin-accent": iron,
+    "--admin-accent-fg": white,
+    "--admin-hover": mix(sandstone, white, 0.55),
+    "--admin-brand": reach(bronze, charcoal, parchment, 4.6),
+    "--admin-side": iron,
+    "--admin-side-fg": white,
+    "--admin-side-muted": reach(sandstone, white, iron, 4.6),
+    "--admin-side-hover": mix(iron, white, 0.08),
+    "--admin-side-active": mix(iron, white, 0.15),
+    "--admin-side-mark": bronze,
+    "--admin-side-border": mix(iron, white, 0.12),
+  };
+}

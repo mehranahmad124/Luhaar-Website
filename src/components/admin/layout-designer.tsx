@@ -64,7 +64,7 @@ export function LayoutDesigner({ initial, canWrite }: { initial: HomepageDesigns
                     key={d.id}
                     className={cn(
                       "group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border bg-admin-panel transition-all duration-200",
-                      active ? "border-amber-600 shadow-lg ring-2 ring-amber-600/80" : "border-admin-border hover:-translate-y-0.5 hover:shadow-md",
+                      active ? "border-admin-brand shadow-lg ring-2 ring-admin-brand/80" : "border-admin-border hover:-translate-y-0.5 hover:shadow-md",
                       !canWrite && "cursor-default",
                     )}
                   >
@@ -82,7 +82,7 @@ export function LayoutDesigner({ initial, canWrite }: { initial: HomepageDesigns
                       <span
                         className={cn(
                           "absolute top-5 right-5 grid h-5 w-5 place-items-center rounded-full border transition-colors",
-                          active ? "border-amber-600 bg-amber-600 text-white" : "border-admin-border bg-white/90",
+                          active ? "border-admin-brand bg-admin-brand text-admin-panel" : "border-admin-border bg-white/90",
                         )}
                         aria-hidden
                       >
@@ -111,7 +111,7 @@ export function LayoutDesigner({ initial, canWrite }: { initial: HomepageDesigns
           <div className="flex flex-wrap items-center gap-3 px-4 py-3">
             <p className="flex-1 text-sm">
               {changed > 0 ? (
-                <span className="font-medium text-amber-700 dark:text-amber-400">
+                <span className="font-medium text-admin-brand">
                   {changed} {changed === 1 ? "section" : "sections"} changed — not live yet
                 </span>
               ) : (

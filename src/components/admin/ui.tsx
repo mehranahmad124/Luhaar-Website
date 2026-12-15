@@ -42,7 +42,7 @@ export function PageHeader({
       )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
+          <h1 className="font-serif text-[1.75rem] leading-tight font-semibold sm:text-[2.1rem]">{title}</h1>
           {description && <p className="mt-1 max-w-2xl text-sm text-admin-muted">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -57,7 +57,7 @@ export function Card({ title, description, actions, children, className }: { tit
       {(title || actions) && (
         <div className="flex items-start justify-between gap-3 border-b border-admin-border px-5 py-3.5">
           <div>
-            {title && <h2 className="text-sm font-semibold">{title}</h2>}
+            {title && <h2 className="font-serif text-lg leading-snug font-semibold">{title}</h2>}
             {description && <p className="mt-0.5 text-xs text-admin-muted">{description}</p>}
           </div>
           {actions}
@@ -114,7 +114,7 @@ export function EmptyState({ title, description, action }: { title: string; desc
 
 export function Notice({ tone = "info", children }: { tone?: "info" | "warning" | "error"; children: React.ReactNode }) {
   const cls = {
-    info: "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200",
+    info: "border-admin-brand/25 bg-admin-brand/[0.07] text-admin-text",
     warning: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200",
     error: "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200",
   }[tone];

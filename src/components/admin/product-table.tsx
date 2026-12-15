@@ -59,7 +59,7 @@ export function ProductTable({ rows, canPublish, canDelete, canWrite }: { rows: 
   return (
     <div className="admin-card overflow-hidden">
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-admin-border bg-blue-50/60 px-3 py-2 text-sm dark:bg-blue-950/30" role="region" aria-label="Bulk actions">
+        <div className="flex flex-wrap items-center gap-2 border-b border-admin-border bg-admin-brand/[0.07] px-3 py-2 text-sm" role="region" aria-label="Bulk actions">
           <span className="mr-2 font-medium">{selected.size} selected</span>
           {pending && <Loader2 className="h-4 w-4 animate-spin" aria-label="Working" />}
           {canPublish && (

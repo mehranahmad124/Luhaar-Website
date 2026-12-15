@@ -27,7 +27,7 @@ export function AttachmentLink({ id, label }: { id: string; label: string }) {
   return (
     <button
       type="button"
-      className="inline-flex items-center gap-1.5 text-blue-600 underline dark:text-blue-400"
+      className="inline-flex items-center gap-1.5 text-admin-brand underline"
       disabled={pending}
       onClick={() =>
         start(async () => {

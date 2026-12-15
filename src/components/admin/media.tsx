@@ -164,7 +164,7 @@ export function MediaUploader({ folder = "general", onUploaded, compact }: { fol
           setDragging(false);
           if (e.dataTransfer.files.length) void handleFiles(e.dataTransfer.files);
         }}
-        className={cn("flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-admin-border text-center transition-colors", compact ? "p-4" : "p-8", dragging && "border-blue-500 bg-blue-50/50 dark:bg-blue-950/30")}
+        className={cn("flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-admin-border text-center transition-colors", compact ? "p-4" : "p-8", dragging && "border-admin-brand bg-admin-brand/[0.06]")}
       >
         <UploadCloud className="h-7 w-7 text-admin-muted" aria-hidden />
         <p className="mt-2 text-sm font-medium">Drag photographs here</p>
@@ -194,7 +194,7 @@ export function MediaUploader({ folder = "general", onUploaded, compact }: { fol
             <li key={i.key} className="flex items-center gap-3 text-sm">
               <span className="w-40 truncate sm:w-64">{i.name}</span>
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-admin-hover" role="progressbar" aria-valuenow={i.progress} aria-valuemin={0} aria-valuemax={100} aria-label={`Upload progress for ${i.name}`}>
-                <div className={cn("h-full transition-all", i.status === "error" ? "bg-red-500" : "bg-blue-600")} style={{ width: `${i.progress}%` }} />
+                <div className={cn("h-full transition-all", i.status === "error" ? "bg-red-500" : "bg-admin-brand")} style={{ width: `${i.progress}%` }} />
               </div>
               <span className="w-24 text-right text-xs text-admin-muted">
                 {i.status === "uploading" && `${i.progress}%`}
@@ -303,11 +303,11 @@ export function MediaPicker({
                       type="button"
                       onClick={() => toggle(asset)}
                       aria-pressed={multiple ? isSelected : undefined}
-                      className={cn("group relative block w-full overflow-hidden rounded-md border-2 text-left", isSelected ? "border-blue-600" : "border-transparent hover:border-admin-border")}
+                      className={cn("group relative block w-full overflow-hidden rounded-md border-2 text-left", isSelected ? "border-admin-brand" : "border-transparent hover:border-admin-border")}
                     >
                       <img src={thumbUrl(asset)} alt={asset.alt_text} loading="lazy" className="aspect-square w-full bg-admin-hover object-cover" />
                       {isSelected && (
-                        <span className="absolute top-1.5 right-1.5 grid h-5 w-5 place-items-center rounded-full bg-blue-600 text-white">
+                        <span className="absolute top-1.5 right-1.5 grid h-5 w-5 place-items-center rounded-full bg-admin-brand text-admin-panel">
                           <Check className="h-3 w-3" aria-hidden />
                         </span>
                       )}

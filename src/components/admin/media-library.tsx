@@ -32,7 +32,7 @@ export function MediaLibrary({ items, folders, canWrite, canDelete }: { items: M
               <button
                 type="button"
                 onClick={() => setSelected(m)}
-                className={cn("block w-full overflow-hidden rounded-md border-2 bg-admin-panel text-left", selected?.id === m.id ? "border-blue-600" : "border-transparent hover:border-admin-border")}
+                className={cn("block w-full overflow-hidden rounded-md border-2 bg-admin-panel text-left", selected?.id === m.id ? "border-admin-brand" : "border-transparent hover:border-admin-border")}
               >
                 <img src={thumbUrl(m)} alt={m.alt_text} loading="lazy" className="aspect-square w-full bg-admin-hover object-cover" />
                 <span className="block truncate px-1.5 pt-1 text-xs">{m.filename}</span>
@@ -104,7 +104,7 @@ function MediaDetails({ asset, folders, canWrite, canDelete, onClose }: { asset:
             }}
           >
             <img src={mediaUrl(asset.path)} alt={asset.alt_text} className="w-full" />
-            <span aria-hidden className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-blue-600/70 shadow" style={{ left: `${v.focal_x * 100}%`, top: `${v.focal_y * 100}%` }} />
+            <span aria-hidden className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-admin-brand/70 shadow" style={{ left: `${v.focal_x * 100}%`, top: `${v.focal_y * 100}%` }} />
           </button>
         </div>
         <dl className="grid grid-cols-2 gap-2 text-xs">
@@ -249,7 +249,7 @@ function MigrateToCloudinary() {
   const left = state.remaining;
   return (
     <div className="admin-card flex flex-wrap items-center gap-3 p-3 text-sm" aria-live="polite">
-      <CloudUpload className="h-5 w-5 shrink-0 text-blue-600" aria-hidden />
+      <CloudUpload className="h-5 w-5 shrink-0 text-admin-brand" aria-hidden />
       <p className="min-w-48 flex-1">
         {left > 0 ? (
           <>
