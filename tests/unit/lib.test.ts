@@ -6,7 +6,7 @@ import { isSafeLink, normalisePath, pagePath, safeRedirectPath } from "@/lib/url
 import { clampInt, normaliseWhatsApp, slugify, SLUG_PATTERN, stripMarkdown, timeZoneOffsetMinutes } from "@/lib/utils";
 import { inquirySchema, matchesMagicBytes, safeFilename, validateAttachment } from "@/lib/validation/inquiry";
 import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@/lib/validation/admin";
-import { COMPARE_MAX, compareRows, compareUrl, INQUIRY_LIST_MAX, inquiryListCsv, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
+import { COMPARE_MAX, compareRows, compareUrl, INQUIRY_LIST_MAX, inquiryListCsv, inquiryListMessage, withItemQuantity, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
 import { cleanDraft, differsFrom } from "@/lib/inquiry-draft";
 import { convertMeasurements, defaultUnits, hasMeasurement } from "@/lib/units";
 import { QUESTION_STARTERS, toggleQuestion } from "@/lib/inquiry-starters";
@@ -456,5 +456,29 @@ describe("announcement bar", () => {
     const s = announcementBootScript("abc");
     expect(s).toContain('localStorage.getItem("craftvik.announcement.v1")==="abc"');
     expect(s).toContain("data-announcement-closed");
+  });
+});
+
+describe("inquiry list quantities", () => {
+  const items = [
+    { slug: "a", name: "Iron Ring", sku: "RG-1", qty: " 50  pieces " },
+    { slug: "b", name: "Cuff", sku: "BR.2" },
+  ];
+  it("puts quantities in the message and spreadsheet", () => {
+    const m = inquiryListMessage(items, "https://x.y");
+    expect(m).toContain("1. Iron Ring (Ref. RG-1) — quantity: 50 pieces\n");
+    expect(m).toContain("2. Cuff (Ref. BR.2) — quantity: \n");
+    expect(inquiryListCsv(items, "https://x.y")).toContain('"1","Iron Ring","RG-1","50 pieces"');
+  });
+  it("updates one piece's line and leaves the rest of the message alone", () => {
+    const m = `Hello\n${inquiryListMessage(items, "https://x.y")}Thanks`;
+    const next = withItemQuantity(m, "BR.2", "100+");
+    expect(next).toContain("(Ref. BR.2) — quantity: 100+\n");
+    expect(next).toContain("(Ref. RG-1) — quantity: 50 pieces\n");
+    expect(next.startsWith("Hello\n") && next.endsWith("Thanks")).toBe(true);
+    expect(withItemQuantity(next, "BR.2", "")).toContain("(Ref. BR.2) — quantity:\n");
+    // A reference that looks like a pattern only matches itself.
+    expect(withItemQuantity(m, "BR-2", "9")).toBe(m);
+    expect(withItemQuantity("no list here", "RG-1", "5")).toBe("no list here");
   });
 });

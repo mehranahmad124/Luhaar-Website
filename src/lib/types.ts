@@ -165,6 +165,8 @@ export interface PreferenceSettings {
   copyright_text: string;
   default_share_image_id: string | null;
   whatsapp_inquiries: boolean;
+  /** Floating "Chat with us" WhatsApp button on every page. */
+  whatsapp_float?: boolean;
   /** Site-wide message strip above the header; empty text hides it. */
   announcement_text?: string;
   announcement_link_label?: string;

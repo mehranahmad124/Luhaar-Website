@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { getFilterOptions, getSettings, searchProducts } from "@/lib/data/public";
+import { getCategories, getFilterOptions, getSettings, searchProducts } from "@/lib/data/public";
 import { catalogHref, type CatalogQuery } from "@/lib/catalog";
 import { PRODUCT_SORTS, type CategorySummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -25,10 +25,13 @@ interface Props {
 export async function CatalogView({ basePath, query, categorySlug, subcategories = [], allCategories = [], showSearchBox = true }: Props) {
   const settings = await getSettings();
   const perPage = settings.preferences.products_per_page;
-  const [result, filterOptions] = await Promise.all([
+  const [result, filterOptions, categories] = await Promise.all([
     searchProducts({ query: query.query, categorySlug, filters: query.filters, sort: query.sort, page: query.page, perPage }),
     getFilterOptions(categorySlug),
+    getCategories(),
   ]);
+  // When nothing matches, suggest the main collections (other than this one) instead of a dead end.
+  const suggestions = result.total === 0 ? categories.filter((c) => !c.parentId && c.slug !== categorySlug).slice(0, 8) : [];
   const pageCount = Math.max(1, Math.ceil(result.total / perPage));
   // A page past the end (old link, edited URL) would otherwise claim the catalogue is empty.
   if (query.page > pageCount) redirect(catalogHref(basePath, query, { page: pageCount }));
@@ -164,6 +167,20 @@ export async function CatalogView({ basePath, query, categorySlug, subcategories
               ? "Try a different word, remove a filter, or browse all collections. You can also ask us directly — we may be able to make what you are looking for."
               : "This collection is being photographed and catalogued. Contact us to ask about pieces that are not yet listed."}
           </p>
+          {suggestions.length > 0 && (
+            <nav aria-label="Browse a collection" className="mx-auto mt-6 max-w-2xl">
+              <p className="text-xs font-semibold tracking-[0.16em] text-stone uppercase">Browse a collection</p>
+              <ul className="mt-3 flex flex-wrap justify-center gap-2">
+                {suggestions.map((c) => (
+                  <li key={c.slug}>
+                    <Link href={`/collections/${c.slug}`} className="inline-flex min-h-10 items-center border border-line bg-parchment px-4 text-sm text-charcoal transition-colors hover:border-iron">
+                      {c.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             {hasConstraints && (
               <Link href={basePath} className="btn-outline">

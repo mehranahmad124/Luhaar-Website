@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Check, ClipboardList, Columns3, Download, Link2, X } from "lucide-react";
-import { COMPARE_MAX, compareUrl, inquiryListCsv, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, type InquiryListItem } from "@/lib/inquiry-list";
-import { addInquiryItems, clearInquiryList, removeInquiryItem, useInquiryList } from "@/lib/inquiry-list-store";
+import { COMPARE_MAX, compareUrl, LIST_QTY_EVENT, QTY_MAX, inquiryListCsv, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, type InquiryListItem } from "@/lib/inquiry-list";
+import { addInquiryItems, clearInquiryList, removeInquiryItem, setInquiryQuantity, useInquiryList } from "@/lib/inquiry-list-store";
 import { InquiryForm } from "@/components/public/inquiry-form";
 import { RecentlyViewed } from "@/components/public/recently-viewed";
 
@@ -244,6 +244,22 @@ function ListRow({ item }: { item: InquiryListItem }) {
           {item.name}
         </Link>
         <p className="mt-0.5 text-xs tracking-wide text-stone">Ref. {item.sku}</p>
+        <label className="mt-2 flex items-center gap-2 text-xs text-stone">
+          Quantity
+          <input
+            aria-label={`Quantity for ${item.name}`}
+            value={String(item.qty ?? "")}
+            maxLength={QTY_MAX}
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="e.g. 50"
+            onChange={(e) => {
+              setInquiryQuantity(item.slug, e.target.value);
+              window.dispatchEvent(new CustomEvent(LIST_QTY_EVENT, { detail: { sku: item.sku, qty: e.target.value } }));
+            }}
+            className="h-9 w-24 border border-line bg-soft-white px-2 text-sm text-charcoal focus:border-iron focus:outline-none"
+          />
+        </label>
       </div>
       <button
         type="button"

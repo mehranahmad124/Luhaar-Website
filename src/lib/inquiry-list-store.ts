@@ -1,7 +1,7 @@
 "use client";
 
 import { createProductStore } from "@/lib/product-store";
-import { INQUIRY_LIST_MAX, type InquiryListItem } from "@/lib/inquiry-list";
+import { INQUIRY_LIST_MAX, QTY_MAX, type InquiryListItem } from "@/lib/inquiry-list";
 
 /**
  * The visitor's inquiry list, kept only in this browser (localStorage).
@@ -38,4 +38,10 @@ export function removeInquiryItem(slug: string) {
 
 export function clearInquiryList() {
   write([]);
+}
+
+/** Saves the quantity for one piece (empty clears it). */
+export function setInquiryQuantity(slug: string, qty: string) {
+  const value = qty.slice(0, QTY_MAX);
+  write(read().map((i) => (i.slug === slug ? { ...i, qty: value || undefined } : i)));
 }

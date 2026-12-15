@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { clearDraft, cleanDraft, DRAFT_FIELDS, differsFrom, draftKey, loadDraft, saveDraft } from "@/lib/inquiry-draft";
 import { QUESTION_STARTERS, toggleQuestion } from "@/lib/inquiry-starters";
 import { SIZE_EVENT, withSizeLine } from "@/lib/size-guide";
+import { LIST_QTY_EVENT, withItemQuantity } from "@/lib/inquiry-list";
 
 interface Props {
   defaultType?: InquiryType;
@@ -103,8 +104,20 @@ export function InquiryForm({ defaultType = "general", productName, productRefer
       const line = (e as CustomEvent<string>).detail;
       if (typeof line === "string") setValue("message", withSizeLine(getValues("message") ?? "", line), { shouldDirty: true });
     };
+    // A quantity typed beside a piece in the inquiry list updates that piece's line.
+    const onQty = (e: Event) => {
+      const d = (e as CustomEvent<{ sku: string; qty: string }>).detail;
+      if (!d || typeof d.sku !== "string") return;
+      const current = getValues("message") ?? "";
+      const next = withItemQuantity(current, d.sku, String(d.qty ?? ""));
+      if (next !== current) setValue("message", next, { shouldDirty: true });
+    };
     window.addEventListener(SIZE_EVENT, onSize);
-    return () => window.removeEventListener(SIZE_EVENT, onSize);
+    window.addEventListener(LIST_QTY_EVENT, onQty);
+    return () => {
+      window.removeEventListener(SIZE_EVENT, onSize);
+      window.removeEventListener(LIST_QTY_EVENT, onQty);
+    };
   }, [getValues, setValue]);
 
   useEffect(() => {

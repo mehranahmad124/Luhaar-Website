@@ -6,6 +6,8 @@ export interface SavedProduct {
   /** Resolved image URL for a thumbnail, if the product has one. */
   image?: string;
   imageAlt?: string;
+  /** Inquiry list only: the quantity the visitor wants (free text, e.g. "50" or "100+"). */
+  qty?: string;
 }
 
 const EMPTY: SavedProduct[] = [];

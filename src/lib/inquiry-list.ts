@@ -21,7 +21,7 @@ export function inquiryListShareUrl(items: InquiryListItem[], origin: string): s
 /** Text placed in the inquiry message so staff see every product asked about. */
 export function inquiryListMessage(items: InquiryListItem[], origin: string): string {
   if (!items.length) return "";
-  const lines = items.map((i, n) => `${n + 1}. ${i.name} (Ref. ${i.sku}) — quantity: \n   ${origin}/products/${i.slug}`);
+  const lines = items.map((i, n) => `${n + 1}. ${i.name} (Ref. ${i.sku}) — quantity: ${cleanQuantity(String(i.qty ?? ""))}\n   ${origin}/products/${i.slug}`);
   return `I would like to ask about the following pieces:\n\n${lines.join("\n")}\n\n`;
 }
 
@@ -90,6 +90,25 @@ const csvCell = (v: string) => {
  * an empty Quantity column for the buyer to fill in.
  */
 export function inquiryListCsv(items: InquiryListItem[], origin: string): string {
-  const rows = [["#", "Product", "Reference", "Quantity", "Notes", "Link"], ...items.map((i, n) => [String(n + 1), i.name, i.sku, "", "", `${origin}/products/${i.slug}`])];
+  const rows = [["#", "Product", "Reference", "Quantity", "Notes", "Link"], ...items.map((i, n) => [String(n + 1), i.name, i.sku, cleanQuantity(String(i.qty ?? "")), "", `${origin}/products/${i.slug}`])];
   return "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
+
+export const QTY_MAX = 20;
+
+/** Tidies a typed quantity: trimmed, single spaces, at most 20 characters. */
+export function cleanQuantity(value: string): string {
+  return value.replace(/\s+/g, " ").trim().slice(0, QTY_MAX);
+}
+
+/**
+ * Updates one piece's quantity in an inquiry message written by inquiryListMessage. If the visitor
+ * has removed or reworded that line, the message is returned unchanged.
+ */
+export function withItemQuantity(message: string, sku: string, qty: string): string {
+  const ref = sku.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return message.replace(new RegExp(`(\\(Ref\\. ${ref}\\) — quantity:)[^\\n]*`), (_, head: string) => `${head} ${cleanQuantity(qty)}`.trimEnd());
+}
+
+/** Event a quantity box in the inquiry list sends to the inquiry form beside it. */
+export const LIST_QTY_EVENT = "craftvik:list-qty";

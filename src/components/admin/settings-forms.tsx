@@ -198,6 +198,9 @@ function PreferencesForm({ initial, media }: { initial: PreferenceSettings; medi
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <input type="checkbox" checked={v.whatsapp_inquiries} onChange={(e) => setV({ ...v, whatsapp_inquiries: e.target.checked })} /> Show WhatsApp inquiry buttons (requires a WhatsApp number in Business)
         </label>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" checked={Boolean(v.whatsapp_float)} onChange={(e) => setV({ ...v, whatsapp_float: e.target.checked })} /> Show a floating “Chat with us” WhatsApp button on every page (requires a WhatsApp number in Business)
+        </label>
         <div className="sm:col-span-2">
           <ImageField
             label="Default social sharing image"

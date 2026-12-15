@@ -12,6 +12,8 @@ import { BackToTop } from "@/components/public/back-to-top";
 import { GRID_BOOT_SCRIPT } from "@/lib/grid-density";
 import { announcementBootScript, announcementId } from "@/lib/announcement";
 import { AnnouncementBar } from "@/components/public/announcement-bar";
+import { WhatsAppFloat } from "@/components/public/whatsapp-float";
+import { normaliseWhatsApp } from "@/lib/utils";
 import { GoogleAnalyticsWithConsent, PageViewBeacon } from "@/components/public/analytics";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,6 +52,7 @@ function brandStyle(colors: BrandColors, headingFont: string): string {
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [settings, nav, categories] = await Promise.all([getSettings(), getNavigation(), getCategories()]);
   const { preferences, analytics } = settings;
+  const whatsappFloat = preferences.whatsapp_float ? normaliseWhatsApp(settings.business.whatsapp) : null;
   const announcement = preferences.announcement_text?.trim() ?? "";
   const announcementKey = announcement ? announcementId(announcement, preferences.announcement_link_href) : "";
 
@@ -94,6 +97,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           </main>
           <SiteFooter settings={settings} items={nav.footer} categories={categories} />
           <BackToTop />
+          {whatsappFloat && <WhatsAppFloat number={whatsappFloat} businessName={settings.business.name} />}
         </>
       )}
       <JsonLd data={organizationJsonLd(settings)} />
