@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { catalogHref, parseCatalogQuery } from "@/lib/catalog";
+import { catalogHref, collectionPager, parseCatalogQuery } from "@/lib/catalog";
 import { csvCell, toCsv } from "@/lib/admin/csv";
 import { renderMarkdown, sanitizePlainText } from "@/lib/markdown";
 import { isSafeLink, normalisePath, pagePath, safeRedirectPath } from "@/lib/urls";
-import { clampInt, normaliseWhatsApp, slugify, SLUG_PATTERN } from "@/lib/utils";
+import { clampInt, normaliseWhatsApp, slugify, SLUG_PATTERN, timeZoneOffsetMinutes } from "@/lib/utils";
 import { inquirySchema, matchesMagicBytes, safeFilename, validateAttachment } from "@/lib/validation/inquiry";
 import { isReservedPageSlug, pageSchema, productSchema, redirectSchema } from "@/lib/validation/admin";
 import { COMPARE_MAX, compareRows, compareUrl, INQUIRY_LIST_MAX, inquiryListMessage, inquiryListShareUrl, inquiryListSummary, parseInquiryList, parseSharedPieces } from "@/lib/inquiry-list";
@@ -251,5 +251,31 @@ describe("measurement units", () => {
     expect(convertMeasurements("Ready in 10 mins", "imperial")).toBe("Ready in 10 mins");
     expect(hasMeasurement("Black wax finish")).toBe(false);
     expect(hasMeasurement("Height 40 cm")).toBe(true);
+  });
+});
+
+describe("collection pager", () => {
+  const items = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  it("gives the pieces either side and the position", () => {
+    expect(collectionPager(items, "b")).toEqual({ previous: { id: "a" }, next: { id: "c" }, position: 2, total: 3 });
+    expect(collectionPager(items, "a")).toMatchObject({ previous: null, next: { id: "b" }, position: 1 });
+    expect(collectionPager(items, "c")).toMatchObject({ previous: { id: "b" }, next: null, position: 3 });
+  });
+  it("is empty for a lone piece or one not in the list", () => {
+    expect(collectionPager([{ id: "a" }], "a")).toBeNull();
+    expect(collectionPager(items, "z")).toBeNull();
+  });
+});
+
+describe("time zone offsets", () => {
+  it("knows fixed and daylight-saving zones", () => {
+    expect(timeZoneOffsetMinutes("Asia/Karachi", new Date("2026-07-01T12:00:00Z"))).toBe(300);
+    expect(timeZoneOffsetMinutes("Asia/Kolkata", new Date("2026-01-01T00:00:00Z"))).toBe(330);
+    expect(timeZoneOffsetMinutes("America/New_York", new Date("2026-01-15T12:00:00Z"))).toBe(-300);
+    expect(timeZoneOffsetMinutes("America/New_York", new Date("2026-07-15T12:00:00Z"))).toBe(-240);
+    expect(timeZoneOffsetMinutes("UTC", new Date("2026-03-01T23:59:30Z"))).toBe(0);
+  });
+  it("returns null for an unknown zone", () => {
+    expect(timeZoneOffsetMinutes("Not/AZone")).toBeNull();
   });
 });

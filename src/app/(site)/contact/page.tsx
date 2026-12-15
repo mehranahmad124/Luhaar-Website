@@ -2,11 +2,12 @@ import { Mail, MapPin, MessageCircle, Phone, Clock } from "lucide-react";
 import { getSettings, getSystemPage } from "@/lib/data/public";
 import { systemPageMetadata } from "@/lib/seo/page-metadata";
 import { INQUIRY_TYPES, type InquiryType } from "@/lib/types";
-import { firstParam, normaliseWhatsApp } from "@/lib/utils";
+import { cn, firstParam, normaliseWhatsApp } from "@/lib/utils";
 import { InquiryForm } from "@/components/public/inquiry-form";
 import { PageIntro } from "@/components/public/page-intro";
 import { ForgedImage } from "@/components/public/forged-image";
 import { Prose } from "@/components/public/prose";
+import { WorkshopClock } from "@/components/public/workshop-clock";
 
 export const generateMetadata = () => systemPageMetadata("contact", "Contact Us");
 
@@ -56,6 +57,9 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 {business.location}
               </ContactRow>
             )}
+            <ContactRow icon={<Clock className="h-4 w-4" aria-hidden />} label="Time at the workshop" className="[&:not(:has([data-clock]))]:hidden">
+              <WorkshopClock timeZone={settings.preferences.timezone} />
+            </ContactRow>
             {business.hours && (
               <ContactRow icon={<Clock className="h-4 w-4" aria-hidden />} label="Hours">
                 {business.hours}
@@ -78,9 +82,9 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   );
 }
 
-function ContactRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+function ContactRow({ icon, label, children, className }: { icon: React.ReactNode; label: string; children: React.ReactNode; className?: string }) {
   return (
-    <li className="flex gap-4">
+    <li className={cn("flex gap-4", className)}>
       <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-bronze-strong">{icon}</span>
       <div>
         <p className="text-xs font-semibold tracking-[0.16em] text-stone uppercase">{label}</p>

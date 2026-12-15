@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { findRedirect, getProductBySlug, getRelatedProducts, getSettings } from "@/lib/data/public";
+import { findRedirect, getProductBySlug, getRelatedProducts, getSettings, searchProducts } from "@/lib/data/public";
+import { collectionPager } from "@/lib/catalog";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { productJsonLd } from "@/lib/seo/jsonld";
 import { JsonLd } from "@/components/public/json-ld";
@@ -37,10 +38,15 @@ export default async function ProductPage({ params }: { params: Params }) {
     if (redirect) permanentRedirect(redirect.destination);
     notFound();
   }
-  const related = await getRelatedProducts(product.id, product.primaryCategoryId, 4);
+  const [related, collection] = await Promise.all([
+    getRelatedProducts(product.id, product.primaryCategoryId, 4),
+    // The collection in its catalogue order, for Previous / Next (the search returns at most 100).
+    product.category ? searchProducts({ categorySlug: product.category.slug, sort: settings.preferences.default_sort, page: 1, perPage: 100 }) : null,
+  ]);
+  const pager = collection ? collectionPager(collection.items, product.id) : null;
   return (
     <>
-      <ProductDetailView product={product} settings={settings} related={related} />
+      <ProductDetailView product={product} settings={settings} related={related} pager={pager} />
       <JsonLd data={productJsonLd(product, settings.business.name)} />
     </>
   );

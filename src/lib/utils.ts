@@ -66,3 +66,15 @@ export function clampInt(value: unknown, min: number, max: number, fallback: num
 export function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
+
+/** Minutes the time zone is ahead of UTC at the given moment (negative when behind); null for an unknown zone. */
+export function timeZoneOffsetMinutes(timeZone: string, at: Date = new Date()): number | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(at);
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+    const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+    return Math.round((asUtc - Math.floor(at.getTime() / 60000) * 60000) / 60000);
+  } catch {
+    return null;
+  }
+}

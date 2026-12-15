@@ -14,10 +14,12 @@ import { Prose } from "@/components/public/prose";
 import { PrintButton } from "@/components/public/print-button";
 import { RecentlyViewed } from "@/components/public/recently-viewed";
 import { SpecList } from "@/components/public/spec-list";
+import { ProductPager } from "@/components/public/product-pager";
+import type { CollectionPager } from "@/lib/catalog";
 import { CopyReference } from "@/components/public/copy-reference";
 
 /** Product detail layout shared by the public page and the staff preview (`isPreview`: drafts are never recorded as viewed). */
-export function ProductDetailView({ product, settings, related, isPreview = false }: { product: ProductDetail; settings: PublicSettings; related: ProductCard[]; isPreview?: boolean }) {
+export function ProductDetailView({ product, settings, related, pager = null, isPreview = false }: { product: ProductDetail; settings: PublicSettings; related: ProductCard[]; pager?: CollectionPager<ProductCard> | null; isPreview?: boolean }) {
   const whatsapp = settings.preferences.whatsapp_inquiries ? normaliseWhatsApp(settings.business.whatsapp) : null;
   const whatsappText = encodeURIComponent(`Hello ${settings.business.name}, I would like to ask about ${product.name} (Ref. ${product.sku}): ${absoluteUrl(`/products/${product.slug}`)}`);
 
@@ -40,7 +42,7 @@ export function ProductDetailView({ product, settings, related, isPreview = fals
             {settings.business.email && <><br />{settings.business.email}</>}
           </p>
         </div>
-        <div className="print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 print:hidden">
           <Breadcrumbs
             items={[
               { name: "Collections", href: "/collections" },
@@ -48,6 +50,7 @@ export function ProductDetailView({ product, settings, related, isPreview = fals
               { name: product.name, href: `/products/${product.slug}` },
             ]}
           />
+          {pager && product.category && <ProductPager pager={pager} collection={product.category.name} />}
         </div>
 
         <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 print:mt-0 print:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] print:gap-8 print:text-[0.92rem]">

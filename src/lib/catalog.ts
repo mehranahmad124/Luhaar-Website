@@ -36,3 +36,17 @@ export function catalogHref(basePath: string, q: CatalogQuery, overrides: Partia
   const s = sp.toString();
   return s ? `${basePath}?${s}` : basePath;
 }
+
+export interface CollectionPager<T> {
+  previous: T | null;
+  next: T | null;
+  position: number;
+  total: number;
+}
+
+/** Where a piece sits in its collection's catalogue order, with the pieces either side; null when it is not listed. */
+export function collectionPager<T extends { id: string }>(items: T[], id: string): CollectionPager<T> | null {
+  const i = items.findIndex((p) => p.id === id);
+  if (i < 0 || items.length < 2) return null;
+  return { previous: items[i - 1] ?? null, next: items[i + 1] ?? null, position: i + 1, total: items.length };
+}
